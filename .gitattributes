@@ -1,0 +1,11 @@
+# Text is stored with LF in the repository and checked out with CRLF (Windows-only project).
+* text=auto eol=crlf
+
+# LabVIEW and image files are binary; never convert them.
+*.vi     binary
+*.vit    binary
+*.vim    binary
+*.ctl    binary
+*.ctt    binary
+*.lvlibp binary
+*.png    binary

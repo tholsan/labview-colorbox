@@ -1,0 +1,21 @@
+# Built libraries
+*.lvlibp
+*.llb
+
+# Shared objects (inc. Windows DLLs)
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+
+# LabVIEW metadata
+*.aliases
+*.lvlps
+*.UserState
+.cache/
+
+# Caraya test reports
+*-TestReport.xml
