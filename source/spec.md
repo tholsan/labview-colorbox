@@ -5,7 +5,7 @@ The tests in `Tests` take their expected values from here.
 Folder: `C:\Development\labview-colorbox\source\Color Picker`. The .NET part is done: `ColorPickerHost.dll` (file version 0.3.2.0,
 assembly version 0.2.0.0, which the VIs refer to) lies there.
 Built and run in LabVIEW 2026 64-bit; only functions that exist in LabVIEW 2020. Every VI is finally saved as 20.0.
-Model for .NET nodes, error handling and style: `C:\Development\labview-colorbox\gate1\labview\Picker Gate Test.vi` (do not change gate1).
+Model for .NET nodes, error handling and style: `Pick Color.vi`.
 
 Conventions: `Error in` / `Error out` are instances of `<vilib>\errclust.llb\Error In 3D.ctl` / `Error Out 3D.ctl`, bottom left and
 bottom right of the pane. All text in VIs is English. Every VI and terminal has a description. Text icon through
@@ -40,7 +40,7 @@ The decimal point is a point whatever the Windows language.
 
 ## Parse Picker Message.vi (community)
 
-Exists (copied from gate 1, tested). Not changed.
+Comes unchanged from the gate 1 prototype.
 
 ## Create Live Color Event.vi (public)
 

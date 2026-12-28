@@ -23,7 +23,7 @@ To use the picker in your own project, add `source/Color Picker/Color Picker.lvl
 | | |
 |---|---|
 | `source/` | The library, example, tests and the DLL's source |
-| `gate1/` | The first prototype, kept for its measurements |
+| `docs/gate1-result.md` | Measurements from the first prototype |
 | `instructions/` | Decisions and plan (partly in Swedish) |
 | `docs/todo.md` | What remains to be done |
 

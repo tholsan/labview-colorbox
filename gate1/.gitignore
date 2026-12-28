@@ -1,6 +1,0 @@
-packages/
-bin/
-test/out/
-builds/
-exe-test/*.aliases
-exe-test/*.lvlps

@@ -1,5 +1,8 @@
 # Gate 1 result: WebView2 color picker
 
+The prototype this describes has been removed. It is in the git history: `git show 4fdd115:gate1/README.md`. The task is in
+`..\instructions\webview2-gate-prompt.md`.
+
 Measured 2026-12-26 on `PC2023`: Windows 11 Home (build 26300), one monitor 2560 x 1440 at 100 %, WebView2 Runtime
 159.0.4402.78, LabVIEW 2026 64-bit (26.3.1f1), WebView2 SDK 1.0.4443.33, LabVIEW MCP 4.2.0.
 
