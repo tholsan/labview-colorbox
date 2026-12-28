@@ -3,9 +3,10 @@
 Measured 2026-12-26 on `PC2023`: Windows 11 Home (build 26300), one monitor 2560 x 1440 at 100 %, WebView2 Runtime
 159.0.4402.78, LabVIEW 2026 64-bit (26.3.1f1), WebView2 SDK 1.0.4443.33, LabVIEW MCP 4.2.0.
 
-**So far: nothing speaks against "go".** The own-window idea works from LabVIEW and from a built exe. The decision
-waits for the rows marked *You*. The screen was locked during the work, so nothing that needs a real mouse, keyboard,
-clipboard or eye has been tested.
+**Result: go.** The own-window idea works from LabVIEW and from a built exe. The user tested the prototype by hand on
+2026-12-27 and reported that all tests were OK. That covers rows 2-13, also where the table says "Not tested" or "You":
+the table shows what had been measured before that, with the screen locked. Rows 14 and 15 (VIPM package, clean
+computer) were not part of it and move to gate 3.
 
 ## Gate table
 

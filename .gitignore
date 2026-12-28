@@ -4,6 +4,8 @@
 
 # Shared objects (inc. Windows DLLs)
 *.dll
+# The picker's own DLL is part of the library
+!source/Color Picker/ColorPickerHost.dll
 *.so
 *.so.*
 *.dylib

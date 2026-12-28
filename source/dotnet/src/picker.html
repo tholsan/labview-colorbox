@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Color picker</title>
+<style>
+:root { color-scheme: light; --line: #bdbdbd; --edge: #767676; --ink: #1b1b1b; --dim: #595959; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; overflow: hidden; }
+body { width: 320px; padding: 12px; display: grid; gap: 10px; background: #f4f4f4; color: var(--ink); font: 14px/1.4 "Segoe UI", sans-serif; user-select: none; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 32px; padding: 3px 12px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+button:hover { border-color: var(--ink); }
+button.primary, button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.push { margin-left: auto; }
+.dim { color: var(--dim); font-size: 13px; }
+/* Both panes take the same grid cell, so that the window keeps its height when the mode changes. */
+#panes { display: grid; }
+#panes > div { grid-area: 1 / 1; }
+#panes > .off { visibility: hidden; }
+#area { position: relative; height: 164px; border-radius: 5px; touch-action: none; cursor: crosshair; }
+#dot { position: absolute; width: 16px; height: 16px; margin: -8px; border: 2px solid #fff; outline: 1px solid #000; border-radius: 50%; pointer-events: none; }
+input[type=range] { appearance: none; display: block; width: 100%; height: 16px; margin: 4px 0; border: 1px solid var(--edge); border-radius: 8px; background: var(--line); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #222; }
+#hue { margin: 14px 0 4px; background: linear-gradient(to right, red, #ff0, lime, #0ff, #00f, #f0f, red); }
+/* From transparent to the color, on a checkerboard of two rows. The script sets --color. */
+#opacity { background: linear-gradient(to right, rgb(from var(--color) r g b / 0), var(--color)), conic-gradient(#c4c4c4 25%, #fff 0 50%, #c4c4c4 0 75%, #fff 0) 0 0 / 14px 14px; }
+label.top { display: flex; justify-content: space-between; }
+#sliders { display: grid; align-content: space-evenly; }
+.fields { display: grid; grid-template-columns: 1.8fr 1fr 1fr 1fr; gap: 6px; }
+.fields label { color: var(--dim); font-size: 13px; }
+.fields input { display: block; width: 100%; height: 32px; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); font-size: 14px; }
+.fields input.bad { border: 2px solid #c42b1c; }
+.compare { display: flex; flex: 1; height: 32px; border: 1px solid var(--edge); border-radius: 5px; overflow: hidden; background: conic-gradient(#c4c4c4 25%, #fff 0 50%, #c4c4c4 0 75%, #fff 0) 0 0 / 12px 12px; }
+.compare i { flex: 1; }
+#sources { display: grid; gap: 7px; }
+.source { display: grid; grid-template-columns: 82px 1fr; gap: 6px; font-size: 13px; }
+.source > span { color: var(--dim); padding-top: 3px; overflow-wrap: anywhere; }
+.source > div { display: flex; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow: auto; padding: 1px; }
+.source button { width: 24px; height: 24px; min-height: 0; padding: 0; border-color: var(--edge); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="row"><button id="modeArea" data-text="area"></button><button id="modeSliders" data-text="sliders"></button><button id="pipette" class="push" data-text="pipette"></button></div>
+<div id="panes">
+  <div id="areaPane">
+    <div id="area" tabindex="0" role="slider" aria-valuenow="0"><div id="dot"></div></div>
+    <input id="hue" type="range" min="0" max="359">
+  </div>
+  <div id="sliders">
+    <div><label class="top" for="okHue"><span data-text="hue"></span><span id="okHueValue"></span></label><input id="okHue" type="range" min="0" max="360"></div>
+    <div><label class="top" for="okChroma"><span data-text="chroma"></span><span id="okChromaValue"></span></label><input id="okChroma" type="range" min="0" max="100"></div>
+    <div><label class="top" for="okLight"><span data-text="lightness"></span><span id="okLightValue"></span></label><input id="okLight" type="range" min="0" max="100" step="0.5"></div>
+  </div>
+</div>
+<div class="fields">
+  <label>Hex<input id="hex" spellcheck="false" autocomplete="off"></label>
+  <label>R<input id="r" maxlength="3" autocomplete="off"></label>
+  <label>G<input id="g" maxlength="3" autocomplete="off"></label>
+  <label>B<input id="b" maxlength="3" autocomplete="off"></label>
+</div>
+<div class="row"><div class="compare"><i id="before"></i><i id="after"></i></div><span class="dim" data-text="compare"></span></div>
+<div id="opacityPart"><label class="top" for="opacity"><span id="opacityLabel"></span><span id="opacityValue"></span></label><input id="opacity" type="range" min="0" max="100"></div>
+<div id="sources"></div>
+<div id="note" role="status" class="dim" hidden></div>
+<div class="row"><button id="cancel" class="push" data-text="cancel"></button><button id="accept" class="primary" data-text="accept"></button></div>
+<script>
+const $ = id => document.getElementById(id);
+const host = window.chrome.webview;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+const TEXTS = {
+  en: { area: 'Area', sliders: 'Sliders', pipette: 'Eyedropper', hue: 'Hue', chroma: 'Color strength', lightness: 'Lightness', compare: 'Before / after',
+    opacity: 'Opacity', clipboard: 'Clipboard', swatches: 'Colors', recent: 'Recent', cancel: 'Cancel', accept: 'Use', use: 'Use', areaName: 'Saturation and brightness',
+    areaValue: (s, v) => `Saturation ${s} %, brightness ${v} %`, pipetteFailed: 'The eyedropper did not work: ' },
+  sv: { area: 'Yta', sliders: 'Reglage', pipette: 'Pipett', hue: 'Nyans', chroma: 'Färgstyrka', lightness: 'Ljushet', compare: 'Före / efter',
+    opacity: 'Opacitet', clipboard: 'Från urklipp', swatches: 'Färger', recent: 'Senaste', cancel: 'Avbryt', accept: 'Använd', use: 'Använd', areaName: 'Mättnad och ljushet',
+    areaValue: (s, v) => `Mättnad ${s} %, ljushet ${v} %`, pipetteFailed: 'Pipetten fungerade inte: ' }
+};
+let text = TEXTS.en;
+
+// ---- Color math ----
+// Colors are [r, g, b] with 0-255, or "#RRGGBB".
+const toHex = rgb => '#' + rgb.map(x => Math.round(x).toString(16).padStart(2, '0')).join('').toUpperCase();
+const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16));
+
+function hsvToRgb(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); };
+  return [f(5), f(3), f(1)];
+}
+function rgbToHsv(rgb) {                // hue is null for a gray
+  const [r, g, b] = rgb.map(x => x / 255), max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  const h = !d ? null : 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  return [h, max ? d / max : 0, max];
+}
+
+// OKLab, https://bottosson.github.io/posts/oklab/
+const toLinear = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+const fromLinear = c => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+function rgbToOklch(rgb) {              // [lightness 0-1, chroma, hue 0-360]
+  const [r, g, b] = rgb.map(toLinear);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const x = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const y = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, Math.hypot(x, y), (Math.atan2(y, x) * 180 / Math.PI + 360) % 360];
+}
+function oklchToLinear(L, C, H) {       // outside 0-1 when the color cannot be shown
+  const x = C * Math.cos(H * Math.PI / 180), y = C * Math.sin(H * Math.PI / 180);
+  const l = (L + 0.3963377774 * x + 0.2158037573 * y) ** 3;
+  const m = (L - 0.1055613458 * x - 0.0638541728 * y) ** 3;
+  const s = (L - 0.0894841775 * x - 1.2914855480 * y) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+}
+// The tolerance follows the light, L cubed: a fixed one would let black turn blue.
+const canShow = (L, C, H) => oklchToLinear(L, C, H).every(x => x >= -5e-4 * L ** 3 - 1e-7 && x <= 1 + 5e-4 * L ** 3 + 1e-7);
+// The strongest color that can be shown with this lightness and hue.
+function maxChroma(L, H) {
+  if (L <= 0 || L > 0.9999) return 0;   // black and white
+  let low = 0, high = 0.4;
+  // Pure blue sticks out: just inside it is a gap that cannot be shown. So near that hue, search from outside.
+  if (H > 255 && H < 270) {
+    const blue = 0.69293 * L;           // the edge from black to pure blue
+    if (canShow(L, blue, H)) return blue;
+    for (let c = 0.32; c > 0; c -= 0.0005) if (canShow(L, c, H)) { low = c; high = c + 0.0005; break; }
+  }
+  for (let i = 0; i < 16; i++) { const mid = (low + high) / 2; if (canShow(L, mid, H)) low = mid; else high = mid; }
+  return low;
+}
+// The sliders use strength, 0-1 of that maximum, so every position is a color that can be shown.
+const slidersToRgb = (L, strength, H) => oklchToLinear(L, strength * maxChroma(L, H), H).map(x => fromLinear(clamp(x)));
+
+// ---- State ----
+// hex is the answer. hsv and ok are the positions of the two modes; they keep hue and strength when the color has none.
+let session = 0, hex = '#000000', hsv = [0, 0, 0], ok = [0, 0, 0];
+let sliders = false, hasOpacity = false, frame = 0, ready = false;
+let own = [], ownLabel = '', clipboard = [], recent = [];
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+
+function hsvFromHex() { const [h, s, v] = rgbToHsv(toRgb(hex)); hsv = [h ?? hsv[0], v ? s : hsv[1], v]; }
+function okFromHex() {
+  const [L, C, H] = rgbToOklch(toRgb(hex)), gray = C < 0.002, max = maxChroma(L, H);
+  ok = [L, gray ? (L < 0.02 || L > 0.98 ? ok[1] : 0) : max > 0.004 ? clamp(C / max) : ok[1], gray ? ok[2] : H];
+}
+function setHex(c) { hex = c.toUpperCase(); hsvFromHex(); okFromHex(); }
+function setHsv(h, s, v) { hsv = [h, s, v]; hex = toHex(hsvToRgb(h, s, v)); okFromHex(); }
+function setOk(L, strength, H) { ok = [L, strength, H]; hex = toHex(slidersToRgb(L, strength, H)); hsvFromHex(); }
+
+// ---- Drawing ----
+// The color with the chosen opacity, for the checkerboard behind Before / after.
+const seeThrough = c => hasOpacity ? c + Math.round($('opacity').value * 2.55).toString(16).padStart(2, '0') : c;
+const gradient = f => 'linear-gradient(to right,' + Array.from({ length: 41 }, (_, i) => toHex(f(i / 40)) + ' ' + i * 2.5 + '%').join() + ')';
+function draw() {
+  const [h, s, v] = hsv, [L, strength, H] = ok, focus = document.activeElement;
+  $('areaPane').classList.toggle('off', sliders);
+  $('sliders').classList.toggle('off', !sliders);
+  $('modeArea').setAttribute('aria-pressed', !sliders);
+  $('modeSliders').setAttribute('aria-pressed', sliders);
+  $('area').style.background = `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${h} 100% 50%))`;
+  $('dot').style.left = s * 100 + '%';
+  $('dot').style.top = (1 - v) * 100 + '%';
+  $('area').setAttribute('aria-valuenow', Math.round(s * 100));
+  $('area').setAttribute('aria-valuetext', text.areaValue(Math.round(s * 100), Math.round(v * 100)));
+  $('hue').value = h;
+  if (sliders) {
+    $('okHue').value = H; $('okHueValue').textContent = Math.round(H) + '°';
+    $('okChroma').value = strength * 100; $('okChromaValue').textContent = Math.round(strength * 100) + ' %';
+    $('okLight').value = L * 100; $('okLightValue').textContent = Math.round(L * 100) + ' %';
+    $('okHue').style.background = gradient(t => slidersToRgb(L, strength, t * 360));
+    $('okChroma').style.background = gradient(t => slidersToRgb(L, t, H));
+    $('okLight').style.background = gradient(t => slidersToRgb(t, strength, H));
+  }
+  [['hex', hex], ...toRgb(hex).map((x, i) => ['rgb'[i], x])].forEach(([id, value]) => {
+    if (focus === $(id)) return;        // never change the field that is being typed in
+    $(id).value = value;
+    $(id).classList.remove('bad');
+  });
+  $('after').style.background = seeThrough(hex);
+  $('opacity').style.setProperty('--color', hex);
+  $('opacityValue').textContent = $('opacity').value + ' %';
+}
+function source(label, colors) {
+  const row = document.createElement('div'), name = document.createElement('span'), list = document.createElement('div');
+  row.className = 'source';
+  name.textContent = label;
+  list.append(...colors.map(c => {
+    const b = document.createElement('button');
+    b.style.background = c; b.title = c; b.setAttribute('aria-label', text.use + ' ' + c);
+    b.onclick = () => { setHex(c); changed(); };
+    return b;
+  }));
+  row.append(name, list);
+  return row;
+}
+function drawSources() {
+  $('sources').replaceChildren(...[[text.clipboard, clipboard], [ownLabel, own], [text.recent, recent]].filter(s => s[1].length).map(s => source(...s)));
+  $('sources').hidden = !$('sources').children.length;
+}
+function note(message) { $('note').textContent = message; $('note').hidden = !message; }
+
+// ---- Messages ----
+const size = () => { const r = document.body.getBoundingClientRect(); return { width: Math.ceil(r.width), height: Math.ceil(r.height) }; };
+function send(type, withColor) {
+  const m = { session, type, sent: Date.now() };
+  if (withColor) { m.color = hex; if (hasOpacity) m.opacity = +$('opacity').value; }
+  host.postMessage(m);
+}
+function changed() {                    // at most one change per animation frame
+  draw();
+  if (!frame) frame = requestAnimationFrame(() => { frame = 0; send('change', true); });
+}
+function finish(type) {
+  if (!ready) return;
+  ready = false;                        // one answer per opening
+  cancelAnimationFrame(frame); frame = 0;
+  if (type === 'accept') { recent = [hex, ...recent.filter(c => c !== hex)].slice(0, 7); store.set('recent', recent); }
+  send(type, type === 'accept');
+}
+host.addEventListener('message', e => {
+  const o = e.data.options;
+  session = e.data.session;
+  cancelAnimationFrame(frame); frame = 0;
+  document.activeElement?.blur();
+  text = TEXTS[o.language] || TEXTS.en;
+  document.documentElement.lang = o.language;
+  document.querySelectorAll('[data-text]').forEach(x => x.textContent = text[x.dataset.text]);
+  $('area').setAttribute('aria-label', text.areaName);
+  $('hue').setAttribute('aria-label', text.hue);
+  sliders = store.get('sliders') === true;
+  recent = [store.get('recent')].flat().filter(isColor);
+  own = unique([o.swatches || []].flat().filter(isColor).map(c => c.toUpperCase()));
+  ownLabel = o.swatchesLabel || text.swatches;
+  hsv = [0, 0, 0]; ok = [0, 0, 0];
+  setHex(o.color);
+  hasOpacity = !!o.opacity;
+  $('opacityPart').hidden = !hasOpacity;
+  if (hasOpacity) { $('opacityLabel').textContent = o.opacity.label || text.opacity; $('opacity').value = o.opacity.value ?? 100; }
+  $('before').style.background = seeThrough(hex);
+  $('pipette').hidden = !window.EyeDropper;
+  note('');
+  draw();
+  drawSources();
+  ready = true;
+  host.postMessage({ session, type: 'applied', ...size() });
+});
+new ResizeObserver(() => { if (session) host.postMessage({ type: 'size', ...size() }); }).observe(document.body);
+
+// ---- Input ----
+$('modeArea').onclick = () => { sliders = false; store.set('sliders', false); draw(); };
+$('modeSliders').onclick = () => { sliders = true; store.set('sliders', true); draw(); };
+function fromPointer(e) {
+  const r = $('area').getBoundingClientRect();
+  setHsv(hsv[0], clamp((e.clientX - r.left) / r.width), 1 - clamp((e.clientY - r.top) / r.height));
+  changed();
+}
+$('area').onpointerdown = e => { $('area').setPointerCapture(e.pointerId); fromPointer(e); };
+$('area').onpointermove = e => { if (e.buttons) fromPointer(e); };
+$('area').onkeydown = e => {
+  const d = { ArrowLeft: [-.01, 0], ArrowRight: [.01, 0], ArrowUp: [0, .01], ArrowDown: [0, -.01] }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  setHsv(hsv[0], clamp(hsv[1] + d[0]), clamp(hsv[2] + d[1]));
+  changed();
+};
+$('hue').oninput = () => { setHsv(+$('hue').value, hsv[1], hsv[2]); changed(); };
+// Only the slider that moved is read: the others are rounded to their steps.
+$('okHue').oninput = () => { setOk(ok[0], ok[1], +$('okHue').value); changed(); };
+$('okChroma').oninput = () => { setOk(ok[0], $('okChroma').value / 100, ok[2]); changed(); };
+$('okLight').oninput = () => { setOk($('okLight').value / 100, ok[1], ok[2]); changed(); };
+$('opacity').oninput = changed;
+
+const isColor = c => /^#[0-9a-f]{6}$/i.test(c);
+const unique = list => [...new Set(list)];
+const longHex = digits => '#' + (digits.length === 3 ? [...digits].map(x => x + x).join('') : digits).toUpperCase();
+$('hex').oninput = () => {
+  const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec($('hex').value.trim());
+  $('hex').classList.toggle('bad', !m);
+  if (m) { setHex(longHex(m[1])); changed(); }
+};
+['r', 'g', 'b'].forEach(id => $(id).oninput = () => {
+  const values = ['r', 'g', 'b'].map(k => $(k).value.trim()), good = x => /^\d{1,3}$/.test(x) && +x < 256;
+  $(id).classList.toggle('bad', !good($(id).value.trim()));
+  if (values.every(good)) { setHex(toHex(values.map(Number))); changed(); }
+});
+['hex', 'r', 'g', 'b'].forEach(id => $(id).onblur = () => setTimeout(draw));
+
+$('pipette').onclick = async () => {
+  note('');
+  try { setHex((await new EyeDropper().open()).sRGBHex); changed(); }
+  catch (e) { if (e.name !== 'AbortError') note(text.pipetteFailed + e.message); }
+};
+$('accept').onclick = () => finish('accept');
+$('cancel').onclick = () => finish('cancel');
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); finish('cancel'); }
+  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); finish('accept'); }
+});
+
+// Finds color codes in any text, such as CSS.
+function findColors(t) {
+  const found = [];
+  for (const m of t.slice(0, 20000).matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])|rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})/gi))
+    found.push(m[1] ? longHex(m[1]) : toHex(m.slice(2, 5).map(x => clamp(+x, 0, 255))));
+  return unique(found).slice(0, 40);
+}
+addEventListener('paste', e => {        // one color is used at once, several become swatches
+  const colors = findColors(e.clipboardData.getData('text'));
+  if (!colors.length) return;           // an ordinary paste into a field
+  e.preventDefault();
+  if (colors.length === 1) { document.activeElement?.blur(); setHex(colors[0]); changed(); return; }
+  clipboard = colors;
+  drawSources();
+});
+host.postMessage({ type: 'loaded' });
+</script>
+</body>
+</html>
