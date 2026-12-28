@@ -13,6 +13,9 @@
 # Executables
 *.exe
 
+# Built demo of the parked prototype
+/prototype-no-dll/builds/
+
 # LabVIEW metadata
 *.aliases
 *.lvlps
