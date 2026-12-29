@@ -77,6 +77,7 @@ Why it is done this way:
   delivering source and compiling it with `csc.exe` is a known malware technique (MITRE ATT&CK T1027.004).
 - **LabVIEW's application builder only takes the files that a VI links to.** `Load Color Picker DLL.vi` therefore calls one of
   `Link WebView2 Loader x64.vi` and `Link WebView2 Loader x86.vi`, in a case that never runs. They hold the links to Microsoft's files.
+- **LabVIEW's editor runs our DLL from a copy in .NET's cache.** `Assembly.Location` is then in the cache, so the DLL uses `CodeBase` to find Microsoft's files.
 - **A built exe loads our DLL from memory**, so the DLL does not know its own folder. It then looks where `WebView2Loader.dll` was loaded from,
   and in the program's `data` folder.
 

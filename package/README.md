@@ -30,7 +30,10 @@ was changed after the build.
 ## Test a new package
 
 1. Install it in 32 and 64-bit LabVIEW: `vipm install <file> --labview-version 2025 --labview-bitness 32`. With Community the file must lie in the repository.
-2. The four VIs are on the palette and `Color Picker Example.vi` runs.
+2. The four VIs are on the palette. Restart LabVIEW, open the installed `Color Picker Example.vi` without any project, and open the picker. In the
+   development project LabVIEW has already loaded Microsoft's files, which can hide a mistake.
 3. Build an exe from an unrelated project in both. `data\WebView2Loader.dll` should be 195,440 bytes in 64-bit and 155,504 in 32-bit, and the exe opens the picker.
 
-Close LabVIEW before uninstalling. Otherwise the DLLs may be in use and stay in `vi.lib\tholsan`.
+LabVIEW keeps the DLLs in use once the picker has been opened. Uninstalling with LabVIEW open therefore leaves them in `vi.lib\tholsan`, and installing
+over them failed with error 8, "Try running as admin". The package now makes VIPM close LabVIEW before it installs (`close_labview_before_install`), and
+the files are then replaced.

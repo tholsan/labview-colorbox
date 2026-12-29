@@ -14,18 +14,30 @@ namespace ColorPicker
         private const string Managed = "Microsoft.Web.WebView2.";
 
         /// <summary>
-        /// The folders to look in. A program built with LabVIEW loads this DLL from memory, so it does not know its own folder.
+        /// The folders to look in. LabVIEW's editor runs a copy of this DLL from .NET's cache; Location is then in the cache, and only
+        /// CodeBase tells where the DLL came from. A program built with LabVIEW loads this DLL from memory, so it does not know its own folder.
         /// The native loader does: a VI links to it, so LabVIEW has already loaded it from the folder with the program's DLLs.
         /// </summary>
         private static IEnumerable<string> Folders()
         {
-            string own = typeof(Files).Assembly.Location;
-            if (own.Length > 0) yield return Path.GetDirectoryName(own);
+            Assembly me = typeof(Files).Assembly;
+            if (me.Location.Length > 0)
+            {
+                yield return Path.GetDirectoryName(PathOf(me.CodeBase));
+                yield return Path.GetDirectoryName(me.Location);
+            }
             IntPtr module = GetModuleHandle(Loader);
             var path = new StringBuilder(32768);
             if (module != IntPtr.Zero && GetModuleFileName(module, path, path.Capacity) > 0) yield return Path.GetDirectoryName(path.ToString());
             yield return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data");
             yield return AppDomain.CurrentDomain.BaseDirectory;
+        }
+
+        /// <summary>file:///C:/folder/x.dll or file://server/share/x.dll as a path. Uri would cut the path at a #, which CodeBase does not escape.</summary>
+        private static string PathOf(string codeBase)
+        {
+            string path = codeBase.StartsWith("file:///", StringComparison.OrdinalIgnoreCase) ? codeBase.Substring(8) : codeBase.Substring(5);
+            return path.Replace('/', '\\');
         }
 
         private static string Find(string file)

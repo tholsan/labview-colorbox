@@ -145,6 +145,25 @@ switch ($Scenario) {
     $p.Dispose()
 }
 
+'shadow-copy' {
+    # LabVIEW's editor runs .NET DLLs from a copy in .NET's cache, so Location is not the folder with the other files. "C#" because a path is also a URL there.
+    $library = "$alone\C# library"; New-Item -ItemType Directory $library, "$alone\editor" | Out-Null
+    Get-ChildItem $alone -Exclude 'C# library', 'editor' | Move-Item -Destination $library
+    $helper = "$alone\editor\ShadowHelper.dll"
+    Add-Type -OutputAssembly $helper -TypeDefinition 'using System; using System.Reflection; public static class Shadow { public static string Open(object r, string dll) { return ((ShadowRemote)r).Open(dll); } public static string Poll(object r) { return ((ShadowRemote)r).Poll(); } } public class ShadowRemote : MarshalByRefObject { object p; Type t; public string Open(string dll) { t = Assembly.LoadFrom(dll).GetType("ColorPicker.ColorPickerHost"); p = Activator.CreateInstance(t); t.GetMethod("Open").Invoke(p, new object[] { "{\"color\":\"#112233\"}" }); return t.Assembly.Location; } public string Poll() { return (string)t.GetMethod("Poll").Invoke(p, null); } }'
+    [void][Reflection.Assembly]::LoadFrom($helper)
+    [AppDomain]::CurrentDomain.add_AssemblyResolve({ param($s, $e) [AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { $_.FullName -eq $e.Name } | Select-Object -First 1 })
+    $setup = New-Object AppDomainSetup; $setup.ApplicationBase = "$alone\editor"; $setup.ShadowCopyFiles = 'true'
+    $domain = [AppDomain]::CreateDomain('editor', $null, $setup)
+    $remote = $domain.CreateInstanceAndUnwrap('ShadowHelper', 'ShadowRemote')
+    $location = [Shadow]::Open($remote, "$library\ColorPickerHost.dll")
+    $m = $null; for ($i = 0; $i -lt 1000 -and -not $m; $i++) { $m = [Shadow]::Poll($remote); Start-Sleep -Milliseconds 10 }
+    $m = "$m" | ConvertFrom-Json
+    Check 'Run from the cache: the DLL is not in its own folder' ($location -and $location -notlike "$library*") $location
+    Check 'Run from the cache: the picker opens' ($m.type -eq 'ready') "$($m.type) $($m.text)"
+    [AppDomain]::Unload($domain)
+}
+
 'no-poll' {
     [void][Reflection.Assembly]::LoadFrom("$alone\ColorPickerHost.dll")
     $p = New-Picker; $p.Open('{"color":"#112233","title":"NoPoll"}')

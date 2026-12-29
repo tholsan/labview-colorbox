@@ -47,7 +47,25 @@ and later, tested the same way in 2024 64-bit and 2025 32-bit, also without rema
 In LabVIEW 2026 64-bit the installed example and the four palette VIs are executable, and the palette file names the four VIs. The palette has not been
 looked at by hand. The first package could not build an exe in 32-bit LabVIEW; `..\package\README.md` says why, and how it was solved.
 
+### Version 0.4.1
+
+The installed example gave error 5001 (`Microsoft.Web.WebView2.Core.dll is missing`) in the LabVIEW editor. The tests above had only run it as an exe.
+The editor runs .NET DLLs from a copy in .NET's cache, and the DLL looked for Microsoft's files beside that copy. It did not show in the development
+project, where LabVIEW had already loaded those files. The DLL now looks where it was copied from.
+
+| Test of package 0.4.1.1 | Result |
+|---|---|
+| DLL without LabVIEW, with a new scenario `shadow-copy` that failed before the fix | 152 PASS, 0 FAIL |
+| The installed example in a newly started LabVIEW 2025 32-bit: before the fix | No picker |
+| The same after the fix | 5 of 5 openings passed |
+| Exe from an unrelated project, LabVIEW 2025 32-bit | Works |
+
+Package 0.4.1.2 has the same files, but makes VIPM close LabVIEW before installing. In LabVIEW 2025 32-bit, uninstalling with LabVIEW open left four
+DLLs. Installing 0.4.1.2 without closing LabVIEW then worked, and replaced them. The example passed 3 of 3 openings.
+
 ## Not done
+
+- The installed example in the editor of 64-bit LabVIEW, with 0.4.1.
 
 - Installing the package in LabVIEW 2020-2023.
 - Running in LabVIEW 2020, a computer without LabVIEW, and a second screen.
