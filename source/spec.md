@@ -86,10 +86,49 @@ Called once at the start of a program. Optional.
 In: `Control` (reference to a panel control), `Error in`. Out: `X`, `Y` (I32): screen coordinates just below the control, for the options. Works in any pane, scrolled or not, and
 for controls in tab pages and clusters. No deprecated properties.
 
+## Init Color Picker.vi (public, the first one on the palette)
+
+The whole job for most users: call it once when the program starts, and every color box on the panel opens this picker instead of LabVIEW's popup. No event code
+is needed. Returns at once.
+
+| Terminal | Type | |
+|---|---|---|
+| VI | VI refnum | required. The VI whose panel has the color boxes, normally a `This VI` reference |
+| Color Boxes | array of control refnums | optional. Only these, and the boxes inside a tab control or cluster in the list; empty: every color box control on the panel, also in tab pages and clusters, but not in arrays |
+| Options | the typedef | optional. Title, position and opacity in it are not used, see below |
+| Error in, Error out | | recommended |
+
+It preloads the browser and starts `Color Box Handler.vi` in the background, one for each call. An invalid VI reference gives LabVIEW's own error. A panel
+without color boxes is not an error.
+
+## Color Box Handler.vi (private, reentrant, runs in the background)
+
+- Registers the filter event `Mouse Down?` for the color boxes. Left button on a box that is an enabled control: `Discard?` = TRUE, and the picker
+  opens. Indicators, disabled boxes and the right button work as usual.
+- The event case only hands the click over and returns, because LabVIEW's user interface waits for a filter event. The picker is polled
+  while events are still handled, so the caller's panel is never locked.
+- For the clicked box it runs `Edit Color Box.vi`. A click on the same box while its picker is open only closes the picker. A click on another box closes it and opens for that box.
+- It ends by itself, and closes an open picker, within a second after the VI has stopped running or left memory. No stop call is needed. It must not
+  keep LabVIEW, a project or a built program open.
+- Errors in it, such as a missing WebView2 Runtime, are shown once in a dialog with the picker's text, since no caller is there to handle them.
+
+## Edit Color Box.vi (private)
+
+Opens the picker for one color box and waits until the user is done, as `Pick Color.vi` does, with the same messages and the same rule that `Dispose()` always runs.
+
+- Title: the caption, or the label when there is no caption. Position: just below the box. Swatches: the ones in Options, or the present colors of the other boxes.
+- While the user tries colors, the box shows them (property `Value`, no event).
+- Use: the box gets the color through `Value (Signaling)`, so the program gets an ordinary Value Change event. The box first gets its old
+  color back, so that OldVal in the event is right.
+- Cancel or error: the box gets exactly the value it had, also a transparent one (above 0xFFFFFF).
+
 ## Helpers
 
-`Escape JSON String.vi` and `Fire Live Color.vi` are private. `Picker Options To JSON.vi` and `Parse Picker Message.vi` have community
+`Escape JSON String.vi` and `Fire Live Color.vi` are private. `Picker Options To JSON.vi`, `Parse Picker Message.vi`, `Get Color Boxes.vi` and
+`Prepare Box Options.vi` have community
 scope, so that `Tests\Color Picker Tests.lvlib` (a friend) can call them.
+
+`Get Color Boxes.vi` finds the boxes for `Init Color Picker.vi`. Indicators are included, since the handler decides at each click. With an error in, both lists are empty.
 
 ## Color Picker Example.vi (folder `C:\Development\labview-colorbox\source\Examples`)
 

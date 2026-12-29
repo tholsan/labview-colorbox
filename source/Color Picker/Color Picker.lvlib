@@ -10,6 +10,9 @@
 	</Item>
 	<Item Name="private" Type="Folder">
 		<Property Name="NI.LibItem.Scope" Type="Int">2</Property>
+		<Item Name="Color Box Handler.vi" Type="VI" URL="../Color Box Handler.vi"/>
+		<Item Name="Edit Color Box.vi" Type="VI" URL="../Edit Color Box.vi"/>
+		<Item Name="End Color Box Handler.vi" Type="VI" URL="../End Color Box Handler.vi"/>
 		<Item Name="Escape JSON String.vi" Type="VI" URL="../Escape JSON String.vi"/>
 		<Item Name="Fire Live Color.vi" Type="VI" URL="../Fire Live Color.vi"/>
 		<Item Name="Link WebView2 Loader x64.vi" Type="VI" URL="../Link WebView2 Loader x64.vi"/>
@@ -18,9 +21,12 @@
 	</Item>
 	<Item Name="community" Type="Folder">
 		<Property Name="NI.LibItem.Scope" Type="Int">4</Property>
+		<Item Name="Get Color Boxes.vi" Type="VI" URL="../Get Color Boxes.vi"/>
 		<Item Name="Parse Picker Message.vi" Type="VI" URL="../Parse Picker Message.vi"/>
 		<Item Name="Picker Options To JSON.vi" Type="VI" URL="../Picker Options To JSON.vi"/>
+		<Item Name="Prepare Box Options.vi" Type="VI" URL="../Prepare Box Options.vi"/>
 	</Item>
+	<Item Name="Init Color Picker.vi" Type="VI" URL="../Init Color Picker.vi"/>
 	<Item Name="Pick Color.vi" Type="VI" URL="../Pick Color.vi"/>
 	<Item Name="Create Live Color Event.vi" Type="VI" URL="../Create Live Color Event.vi"/>
 	<Item Name="Position Below Control.vi" Type="VI" URL="../Position Below Control.vi"/>

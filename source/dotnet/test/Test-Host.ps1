@@ -176,6 +176,30 @@ switch ($Scenario) {
     Check 'The next Poll says cancel' ($all.Count -eq 1 -and $all[0].type -eq 'cancel' -and $all[0].reason -eq 'no-poll')
 }
 
+'outside' {
+    # A click outside. Needs the foreground, so nobody should use the computer meanwhile.
+    [void][Reflection.Assembly]::LoadFrom("$alone\ColorPickerHost.dll")
+    Add-Type -Namespace Native -Name F -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);'
+    function Wait-Front($handle, $ms = 3000) { $clock = [Diagnostics.Stopwatch]::StartNew(); while ($clock.ElapsedMilliseconds -lt $ms) { [Windows.Forms.Application]::DoEvents(); if ([Native.F]::GetForegroundWindow() -eq $handle) { return $true }; Start-Sleep -Milliseconds 10 }; $false }
+    $caller = New-Object Windows.Forms.Form -Property @{ Text = 'Caller'; TopMost = $true }; $caller.Show(); $caller.Activate()
+    $p = New-Picker; $p.Open('{"color":"#112233","title":"Outside","x":500,"y":300}'); [void](Wait-Message $p 'ready')
+    $h = [Win]::Find('Outside')
+    if (-not (Wait-Front $h)) { "SKIP  [$bits] Click outside: the picker did not come to the front (locked screen, or somebody uses the computer)" }
+    else {
+        Start-Sleep -Milliseconds 300       # nobody clicks sooner, and until then the picker takes the focus back
+        $clock = [Diagnostics.Stopwatch]::StartNew(); [void][Native.F]::SetForegroundWindow($caller.Handle); [void](Wait-Front $caller.Handle 500); $m = Wait-Message $p 'cancel' 2000
+        Check 'Another window of the same program comes to the front: cancel' ($m.type -eq 'cancel' -and $m.reason -eq 'outside') "$($m.type) $($m.reason) after $($clock.ElapsedMilliseconds) ms"
+        Check 'The caller keeps the focus' ([Native.F]::GetForegroundWindow() -eq $caller.Handle)
+        $p.Open('{"color":"#112233","title":"Outside","x":500,"y":300}'); [void](Wait-Message $p 'ready'); [void](Wait-Front $h)
+        $other = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = ''Other''; $f.Add_Shown({ $f.Activate() }); $t = New-Object Windows.Forms.Timer; $t.Interval = 2000; $t.Add_Tick({ $f.Close() }); $t.Start(); [void]$f.ShowDialog()'
+        $away = $false; $clock.Restart()
+        while ($clock.ElapsedMilliseconds -lt 8000) { [Windows.Forms.Application]::DoEvents(); $all = Drain $p; if ($all.Count) { break }; $front = [Native.F]::GetForegroundWindow(); if ($front -ne $h -and $front -ne $caller.Handle) { $away = $true } elseif ($away -and $other.HasExited) { break }; Start-Sleep -Milliseconds 20 }
+        if ($away) { Check 'Another program comes to the front, and goes away: the picker stays open' ($all.Count -eq 0 -and [Win]::Find('Outside') -ne [IntPtr]::Zero) "$($all | ConvertTo-Json -Compress)" }
+        else { "SKIP  [$bits] Another program: it did not come to the front" }
+    }
+    $p.Dispose(); $caller.Dispose()
+}
+
 'dropped' {
     [void][Reflection.Assembly]::LoadFrom("$alone\ColorPickerHost.dll")
     $shown, $object = & {       # as after an aborted VI
@@ -382,10 +406,35 @@ switch ($Scenario) {
     # Fields
     $s4 = Js $page @'
 (() => { const type = (id, v) => { $(id).focus(); $(id).value = v; $(id).oninput(); return hex + ($(id).classList.contains('bad') ? '!' : ''); };
-  const a = [type('hex', '#abc'), type('hex', '12'), type('hex', '102030'), type('r', '255'), type('g', '300'), type('g', '0'), type('b', 'x')]; $('b').blur();
-  return new Promise(r => setTimeout(() => r([...a, $('b').value, $('b').classList.contains('bad')].join()), 50)); })()
+  const a = [type('hex', '#abc'), type('hex', '12'), type('hex', '102030'), type('r', '255'), type('g', '300'), type('g', '0'), type('b', 'x')], front = document.hasFocus(); $('b').blur();
+  if (!front) $('b').dispatchEvent(new FocusEvent('blur'));     // no blur event comes while the other bitness has the foreground
+  return new Promise(r => setTimeout(() => r([...a, $('b').value, $('b').classList.contains('bad'), front].join()), 50)); })()
 '@
-    Check 'Hex and RGB fields, valid and invalid' ($s4 -eq '#AABBCC,#AABBCC!,#102030,#FF2030,#FF2030!,#FF0030,#FF0030!,48,false') $s4
+    Check 'Hex and RGB fields, valid and invalid' ($s4 -like '#AABBCC,#AABBCC!,#102030,#FF2030,#FF2030!,#FF0030,#FF0030!,48,false,*') $s4
+
+    # Scroll wheel and arrow keys
+    $s5 = Js $page @'
+(async () => {
+  const out = [], turn = (dy, on = document.body) => { const e = new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true }); on.dispatchEvent(e); return e.defaultPrevented; };
+  const at = (id, value, from, to, dy) => { setHex('#0F6CBD'); draw(); $(id).focus(); $(id).value = value; $(id).setSelectionRange(from, to); turn(dy); return [$(id).value, $(id).selectionStart, $(id).selectionEnd, hex].join('/'); };
+  document.activeElement.blur(); setHex('#0F6CBD'); draw();
+  out.push('none ' + turn(-100) + hex);
+  $('modeSliders').click(); $('okHue').focus(); const H = ok[2]; turn(-100); out.push('hue ' + Math.round(ok[2] - H)); turn(-40); turn(-40); const small = ok[2]; turn(-40); out.push('touchpad ' + Math.round(ok[2] - small));
+  $('opacity').focus(); $('opacity').value = 80; turn(200); out.push('opacity ' + $('opacity').value); $('opacity').value = 80; $('modeArea').click();
+  out.push('units ' + at('r', '15', 2, 2, -100), 'tens ' + at('r', '15', 1, 1, -100), 'start ' + at('r', '15', 0, 0, -100), 'selected ' + at('r', '115', 0, 2, -100), 'all ' + at('r', '115', 0, 3, 100));
+  out.push('grows ' + at('r', '99', 2, 2, -100), 'shrinks ' + at('r', '10', 1, 1, 100), 'top ' + at('r', '250', 2, 2, -100), 'bottom ' + at('r', '5', 1, 1, 1000));
+  out.push('hex1 ' + at('hex', '#0F6CBD', 3, 3, -100), 'hex16 ' + at('hex', '#0F6CBD', 4, 4, -100), 'hexstart ' + at('hex', '#0F6CBD', 0, 0, -100), 'hexall ' + at('hex', '#0F6CBD', 0, 7, -100), 'hexstop ' + at('hex', '#0FFFBD', 5, 5, -100));
+  out.push('nohash ' + at('hex', '0F6CBD', 1, 1, -100), 'short ' + at('hex', '#abc', 2, 2, -100), 'bad ' + at('hex', '#12', 2, 2, -100));
+  $('b').focus(); $('b').value = '9'; $('b').setSelectionRange(1, 1); $('b').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })); out.push('key ' + $('b').value);
+  document.activeElement.blur(); await new Promise(r => setTimeout(r, 50));
+  return out.join('; '); })()
+'@
+    $wanted = 'none false#0F6CBD; hue 1; touchpad 1; opacity 78; units 16/2/2/#106CBD; tens 25/1/1/#196CBD; start 25/0/0/#196CBD; selected 125/0/2/#7D6CBD; all 114/0/3/#726CBD; ' +
+        'grows 100/3/3/#646CBD; shrinks 0/1/1/#006CBD; top 255/2/2/#FF6CBD; bottom 0/1/1/#006CBD; hex1 #106CBD/3/3/#106CBD; hex16 #0F7CBD/4/4/#0F7CBD; hexstart #1F6CBD/0/0/#1F6CBD; ' +
+        'hexall #0F6CBE/0/7/#0F6CBE; hexstop #0FFFBD/5/5/#0FFFBD; nohash #1F6CBD/2/2/#1F6CBD; short #BBBBCC/3/3/#BBBBCC; bad #12/2/2/#0F6CBD; key 10'
+    $got = $s5 -split '; '; $want = $wanted -split '; '
+    $differ = 0..($want.Count - 1) | Where-Object { $got[$_] -cne $want[$_] } | ForEach-Object { "$($got[$_]), expected $($want[$_])" }
+    Check 'Scroll wheel and arrow keys step the control with the focus, by the digit at the cursor' (-not $differ -and $got.Count -eq $want.Count) $(if ($differ) { $differ -join ' | ' } else { "$($want.Count) cases" })
 
     # Hex field and keys
     [void](Js $page 'setHex("#0F6CBD"); draw()')

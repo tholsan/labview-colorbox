@@ -20,13 +20,14 @@ namespace ColorPicker
         private const int StartTimeout = 20000;
 
         private static bool loaderSet;
-        private readonly Timer watch = new Timer { Interval = 200 };        // runs while a picker is open
+        private readonly Timer watch = new Timer { Interval = 100 };        // runs while a picker is open
         private readonly Timer idle = new Timer { Interval = Engine.IdleMilliseconds };     // runs while none is
         private WebView2 web;
         private bool pageLoaded, quitting;
         private bool active;                        // from Open until accept, cancel, error or Close
         private PickerOptions options;              // the latest request
         private IntPtr previous;                    // the window that was in front before the picker
+        private bool wasInFront;                    // the picker, and not another program, had the user's attention last
         private Size cssSize = new Size(320, 480);
         private uint dpi = 96;
 
@@ -253,6 +254,7 @@ namespace ColorPicker
             IntPtr front = Native.GetForegroundWindow();
             if (front != Handle) previous = front;
             TopMost = true;
+            wasInFront = false;
             Show();
             Activate();
             web.Focus();
@@ -277,16 +279,45 @@ namespace ColorPicker
                 return;
             }
 
-            // On top only while this program is the active one. An owner window on LabVIEW's thread would
-            // do the same, but would tie the two threads' input together: if LabVIEW hangs, so do we.
+            CheckFront();
+        }
+
+        /// <summary>
+        /// Follows which window the user works in. Another window of this program: a click outside, which cancels as in LabVIEW's
+        /// own popup. Another program: the picker stays, but not on top, and gets the focus back when the user returns.
+        /// (An owner window on LabVIEW's thread would keep us on top too, but would tie the two threads' input together: if LabVIEW hangs, so do we.)
+        /// </summary>
+        private void CheckFront()
+        {
+            if (!active || !Visible) return;
             IntPtr front = Native.GetForegroundWindow();
             int pid;
             Native.GetWindowThreadProcessId(front, out pid);
-            if (pid == 0 || IsOurBrowser(pid)) return;      // the eyedropper's own window
-            bool ours = pid == Process.GetCurrentProcess().Id;
-            if (ours == TopMost) return;
-            TopMost = ours;
-            if (!ours) Native.SetWindowPos(Handle, front, 0, 0, 0, 0, 0x13);    // behind it; no move, size or activate
+            if (pid == 0) return;
+            if (front == Handle) { wasInFront = true; if (!TopMost) TopMost = true; return; }
+            if (pid == Process.GetCurrentProcess().Id)
+            {
+                if (wasInFront) { Cancel("outside"); return; }
+                TopMost = true;
+                Native.SetForegroundWindow(Handle);
+                return;
+            }
+            wasInFront = false;
+            if (IsOurBrowser(pid) || !TopMost) return;      // the eyedropper's own window
+            TopMost = false;
+            Native.SetWindowPos(Handle, front, 0, 0, 0, 0, 0x13);       // behind it; no move, size or activate
+        }
+
+        protected override void OnActivated(EventArgs e)
+        {
+            wasInFront = true;
+            base.OnActivated(e);
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            Post(CheckFront);           // at once instead of at the next Watch; the new window is not in front until now
         }
 
         private static bool IsOurBrowser(int pid)

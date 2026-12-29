@@ -9,7 +9,13 @@
 	<Item Name="Test Parse Picker Message.vi" Type="VI" URL="../Test Parse Picker Message.vi"/>
 	<Item Name="Test Pick Color With Error.vi" Type="VI" URL="../Test Pick Color With Error.vi"/>
 	<Item Name="Test Create Live Color Event.vi" Type="VI" URL="../Test Create Live Color Event.vi"/>
+	<Item Name="Test Get Color Boxes.vi" Type="VI" URL="../Test Get Color Boxes.vi"/>
+	<Item Name="Test Prepare Box Options.vi" Type="VI" URL="../Test Prepare Box Options.vi"/>
+	<Item Name="Test Init Color Picker With Error.vi" Type="VI" URL="../Test Init Color Picker With Error.vi"/>
 	<Item Name="Read Options JSON.vi" Type="VI" URL="../Read Options JSON.vi"/>
 	<Item Name="Pick Color Soak.vi" Type="VI" URL="../Pick Color Soak.vi"/>
 	<Item Name="Picker Options Cases.vi" Type="VI" URL="../Picker Options Cases.vi"/>
+	<Item Name="Box Options Cases.vi" Type="VI" URL="../Box Options Cases.vi"/>
+	<Item Name="Color Box Panel.vi" Type="VI" URL="../Color Box Panel.vi"/>
+	<Item Name="Read And Close Boxes.vi" Type="VI" URL="../Read And Close Boxes.vi"/>
 </Library>

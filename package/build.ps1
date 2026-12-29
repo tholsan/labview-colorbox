@@ -1,5 +1,5 @@
 # Builds the VIPM package into ..\builds\. Collects only what a user needs in builds\stage first: the library without its
-# tests (and without the friend entry that points to them), and the example. Needs VIPM Community or Pro.
+# tests (and without the friend entry that points to them), and the examples. Needs VIPM Community or Pro.
 # -For2024 builds for LabVIEW 2024 and later instead of 2020, without VIPM's preview feature "Save Version".
 param([switch]$For2024, [string]$LabVIEW = '2024')
 $ErrorActionPreference = 'Stop'
@@ -8,7 +8,8 @@ $stage = Join-Path $root 'builds\stage'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory "$stage\Examples" | Out-Null
 Copy-Item "$root\source\Color Picker" $stage -Recurse
-Copy-Item "$root\source\Examples\Color Picker Example.vi" "$stage\Examples"
+Copy-Item "$root\source\Examples\Color Picker Simple Example.vi", "$root\source\Examples\Color Picker Example.vi" "$stage\Examples"
+Copy-Item "$root\LICENSE" "$stage\Color Picker"
 # VIPM saves every VI, here in 64-bit LabVIEW, which changes the link to the 32-bit WebView2Loader.dll. Post-Install.vi puts this copy
 # back in 32-bit LabVIEW. See README.md.
 Copy-Item "$root\source\Color Picker\Link WebView2 Loader x86.vi" "$stage\Color Picker\Link WebView2 Loader x86.original"

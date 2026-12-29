@@ -291,6 +291,50 @@ $('hex').oninput = () => {
 });
 ['hex', 'r', 'g', 'b'].forEach(id => $(id).onblur = () => setTimeout(draw));
 
+// ---- Scroll wheel and arrow keys ----
+// They step the control that has the focus. In a field, as in LabVIEW: the digit to the left of the cursor, or the lowest selected one.
+// Returns the new text, where a position in the old text ends up, and nothing for a text that is not a value.
+function stepText(isHex, old, from, to, steps) {
+  const m = (isHex ? /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i : /^(\d{1,3})$/).exec(old);
+  if (!m || (!isHex && +old > 255)) return null;
+  const digit = clamp((to > from ? to : from) - 1 - (old.length - m[1].length), 0, m[1].length - 1);
+  if (!isHex) {
+    const next = String(clamp(+old + steps * 10 ** (old.length - 1 - digit), 0, 255));
+    return { next, move: p => clamp(next.length - old.length + p, p ? 1 : 0, next.length) };       // digits keep their place from the right
+  }
+  const short = m[1].length === 3, rgb = toRgb(longHex(m[1]));
+  const i = short ? digit : digit >> 1;         // a step stays within its own R, G or B
+  rgb[i] = clamp(rgb[i] + steps * (short ? 17 : digit % 2 ? 1 : 16), 0, 255);
+  const cut = old.length - m[1].length;
+  return { next: toHex(rgb), move: p => p <= cut ? (cut ? p : p + 1) : 1 + (p - cut) * (short ? 2 : 1) };
+}
+function step(steps) {                  // false when no control that can be stepped has the focus
+  const e = document.activeElement;
+  if (e === $('area')) { setHsv(hsv[0], hsv[1], clamp(hsv[2] + steps / 100)); changed(); return true; }
+  if (e?.type === 'range') { e.value = +e.value + steps; e.oninput(); return true; }
+  if (!['hex', 'r', 'g', 'b'].includes(e?.id)) return false;
+  const from = e.selectionStart, to = e.selectionEnd, result = stepText(e.id === 'hex', e.value, from, to, steps);
+  if (result) {
+    e.value = result.next;
+    e.setSelectionRange(result.move(from), result.move(to));
+    e.oninput();
+  }
+  return true;
+}
+let turned = 0;                         // a touchpad sends many small turns
+addEventListener('wheel', e => {
+  if (e.ctrlKey) return;
+  turned = turned * -e.deltaY < 0 ? 0 : turned;       // the other way: start again
+  turned -= e.deltaMode ? e.deltaY * 100 / 3 : e.deltaY;
+  const steps = Math.trunc(turned / 100);
+  if (steps ? step(steps) : document.activeElement !== document.body) e.preventDefault();
+  turned -= steps * 100;
+}, { passive: false });
+['hex', 'r', 'g', 'b'].forEach(id => $(id).onkeydown = e => {
+  const steps = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (steps) { e.preventDefault(); step(steps); }
+});
+
 $('pipette').onclick = async () => {
   note('');
   try { setHex((await new EyeDropper().open()).sRGBHex); changed(); }

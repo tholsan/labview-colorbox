@@ -5,7 +5,7 @@ using System.Threading;
 
 [assembly: AssemblyTitle("ColorPickerHost")]
 [assembly: AssemblyVersion("0.2.0.0")]          // the VIs refer to this one: do not raise it when only the file version changes
-[assembly: AssemblyFileVersion("0.4.1.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
 
 namespace ColorPicker
 {

@@ -1,20 +1,43 @@
 # Color Picker library
 
 A color picker for LabVIEW that replaces the popup of an ordinary color box. The page is HTML in Microsoft's WebView2,
-owned by a small .NET DLL. LabVIEW calls one VI.
+owned by a small .NET DLL. For most programs, one call to one VI is enough.
 
 ## Try it
 
 1. If `Color Picker\ColorPickerHost.dll` is missing, close LabVIEW and run
    `powershell -ExecutionPolicy Bypass -File dotnet\build.ps1`. It needs Visual Studio Build Tools and, the first time, internet.
-2. Open `Color Picker Dev.lvproj` and run `Examples\Color Picker Example.vi`. Click a color box.
+2. Open `Color Picker Dev.lvproj` and run `Examples\Color Picker Simple Example.vi`. Click a color box.
+
+Uninstall the VIPM package from that LabVIEW first. LabVIEW may otherwise use the installed DLL instead of the one here.
 
 ## Use it in a project
 
-Add `Color Picker\Color Picker.lvlib` to the project. The DLLs and the `runtimes` folder must stay in the same folder as the library.
-When you build an exe, LabVIEW puts the DLLs in its `data` folder by itself.
+Install the VIPM package, or add `Color Picker\Color Picker.lvlib` to the project. The DLLs and the `runtimes` folder must stay in the same folder as
+the library. When you build an exe, LabVIEW puts the DLLs in its `data` folder by itself.
 
-`Pick Color.vi` opens the picker and returns when the user is done, like LabVIEW's own dialogs:
+### The simple way: Init Color Picker.vi
+
+Call `Init Color Picker.vi` once when your program starts, with a `This VI` reference. That is all. Every color box on the panel, also in tab pages and
+clusters, now opens the picker instead of LabVIEW's popup:
+
+- The box changes at once while the user tries colors. Your program gets no events for that.
+- After Use, the box gets the color with an ordinary Value Change event. After Cancel it has its old color again.
+- The panel is not locked, and nothing needs to be stopped or closed: it ends when your VI stops.
+
+`Color Picker Simple Example.vi` shows it. Two inputs are optional: `Color Boxes`, if only some of the boxes should open the picker, and
+`Options`, for example your own colors to choose from. Good to know:
+
+- Color boxes in arrays keep LabVIEW's popup.
+- Without your own colors in `Options`, the picker shows the present colors of the panel's other color boxes.
+- Use gives a Value Change event also when the color is the same as before.
+- **Handle `Panel Close?`** with `Discard?` TRUE, and stop your loop there, as both examples do. Otherwise LabVIEW may keep the VI running
+  without a window, or crash, when the user closes the panel with X while the VI runs.
+
+### Your own code: Pick Color.vi
+
+For opacity, a button that opens the picker, or a preview somewhere else than in the box. `Pick Color.vi` opens the picker and returns when the user is
+done, like LabVIEW's own dialogs:
 
 | Terminal | |
 |---|---|
@@ -24,15 +47,16 @@ When you build an exe, LabVIEW puts the DLLs in its `data` folder by itself.
 | Options | `Color Picker Options.ctl`: title, the caller's own colors with a heading, opacity label, language, position. All may be left empty |
 | Live Color Event | Optional. Fires while the user drags, and once more with the returned values, so a preview also goes back after Cancel |
 
-- **Replace a color box's popup:** handle `Mouse Down?` for the box, set `Discard?` to TRUE and call `Pick Color.vi`. The example does this.
-- **Quick first opening:** call `Preload Color Picker.vi` once when the program starts. It returns at once and starts the browser in the
+- **Replace a color box's popup:** handle `Mouse Down?` for the box, set `Discard?` to TRUE and call `Pick Color.vi`. `Color Picker Example.vi` does this for `Background`.
+- **Quick first opening** (`Init Color Picker.vi` does this for you): call `Preload Color Picker.vi` once when the program starts. It returns at once and starts the browser in the
   background. Without it, the first opening takes up to a second. The browser then stays ready until the program ends.
 - **Position:** `Position Below Control.vi` gives the X and Y just below a control, in any pane, tab page or cluster. Without `Use Position` the picker opens at the mouse pointer.
 - **Live preview needs a loop of its own.** The loop that calls `Pick Color.vi` waits in it and cannot handle the event. Create the event with
   `Create Live Color Event.vi` and destroy it yourself.
 - **One picker at a time.** A call from parallel code takes over the picker; the first call returns as cancelled.
 - **Errors:** code 5001 with the picker's own text, for example when the WebView2 Runtime is not installed.
-- **Your panel is locked while the picker is open**, as with LabVIEW's own dialogs. Clicks on it are handled when the picker has closed.
+- **`Pick Color.vi` locks your panel while the picker is open**, as with LabVIEW's own dialogs. Clicks on it are handled when the picker has closed.
+- **A click outside the picker, in the same program, closes it as Cancel.** Switching to another program does not.
 - **Stop your VI before you close its project.** LabVIEW 2026 crashes if a project is closed while a VI that has used .NET is running and the VI's
   panel is closed afterwards. NI's own example `Task Monitor Using .NET Objects.vi` does the same, so the picker cannot prevent it.
 - **Paused code:** if nothing asks the picker for 5 s (a breakpoint, for example), it closes and the call returns as cancelled.
@@ -40,7 +64,8 @@ When you build an exe, LabVIEW puts the DLLs in its `data` folder by itself.
 ## What the user can do in the picker
 
 Pick in an area or with sliders for hue, color strength and lightness; type Hex or RGB; use the eyedropper anywhere on the screen; take one of
-the caller's own or the recent colors; paste a color code, or a text with several (such as CSS), with Ctrl+V. The sliders use OKLCH, and color
+the caller's own or the recent colors; paste a color code, or a text with several (such as CSS), with Ctrl+V. The scroll wheel
+and arrow up/down step the control that has focus. In a field they step the digit to the left of the cursor, or the lowest of the selected digits. The sliders use OKLCH, and color
 strength is a percentage of what the screen can show, so every position is a real color. Swedish or English, by default as Windows.
 
 ## Files
@@ -48,7 +73,8 @@ strength is a percentage of what the screen can show, so every position is a rea
 | | |
 |---|---|
 | `Color Picker\` | The library, all that a project needs |
-| `Examples\Color Picker Example.vi` | Three color boxes, opacity and live preview |
+| `Examples\Color Picker Simple Example.vi` | One call to `Init Color Picker.vi`, and a Value Change event |
+| `Examples\Color Picker Example.vi` | The same for two color boxes, and `Pick Color.vi` with opacity and live preview for the third |
 | `Tests\` | Caraya tests, see below |
 | `Color Picker Dev.lvproj` | Project for working on the library. Save version 2020 |
 | `spec.md` | What each VI must do. The tests take their expected values from here |
@@ -57,6 +83,7 @@ strength is a percentage of what the screen can show, so every position is a rea
 
 How it fits together: `Pick Color.vi` turns the options into JSON (`Picker Options To JSON.vi`), loads the DLL (`Load Color Picker DLL.vi`),
 creates a `ColorPickerHost`, calls `Open`, asks `Poll` every 20 ms and reads the answers (`Parse Picker Message.vi`), and always calls `Dispose`.
+`Init Color Picker.vi` starts `Color Box Handler.vi` in the background. It catches the clicks on the color boxes and runs `Edit Color Box.vi`, which does the same as `Pick Color.vi` for one box.
 The DLL owns the window on a thread of its own. The browser stays warm for 5 minutes after the last picker, or until the program ends if it called
 `Preload Color Picker.vi`, so the next one opens at once. It uses about 150-250 MB of memory meanwhile. It also ends when the program that called the picker stops, because LabVIEW then unloads the DLL.
 The browser's data, with the recent colors, is in `%LOCALAPPDATA%\ColorPickerHost`.
@@ -83,7 +110,7 @@ Why it is done this way:
 
 ## Tests
 
-- **LabVIEW:** run `Tests\Run Color Picker Tests.vi`. It should report 37 tests and 0 failures. A failed test shows the expected and the actual value.
+- **LabVIEW:** run `Tests\Run Color Picker Tests.vi`. It should report 60 tests and 0 failures. Check the number too: Caraya leaves out a test it cannot load, without a failure. A failed test shows the expected and the actual value.
 - **Many calls:** start `powershell -File dotnet\test\Answer-Pickers.ps1`, then run `Tests\Pick Color Soak.vi` with `Runs` set to 100.
   The script presses Use in every picker. `Accepted Count` should be 100 and `Error out` empty.
 - **DLL, without LabVIEW:** `powershell -File dotnet\test\Run-All.ps1`, about a minute, 32 and 64 bit. Every line should say PASS; SKIP means that the
@@ -99,7 +126,7 @@ computer's, a computer without the WebView2 Runtime (only simulated), and how it
 - **`Load Color Picker DLL.vi` holds the link to the DLL.** LabVIEW otherwise looks for a DLL beside the *top-level* VI, and a program in another
   folder gets error 1386. Saving the VI in LabVIEW keeps the link. If the VI is made again with LabVIEW MCP, check that a caller in another folder works in a newly started LabVIEW. An earlier run in the same
   session hides the error, because the DLL is then already loaded.
-- **`Color Picker Example.vi`** has one event setting that LabVIEW MCP writes wrongly (`Discard?` for color boxes). Edit it in LabVIEW, do not generate it again.
+- **Answer "Don't Save" for the library's VIs** when LabVIEW 2026 asks on closing, unless you changed them. Saved VIs may otherwise no longer open in LabVIEW 2020.
 - **`Link WebView2 Loader x64.vi` and `... x86.vi`** link to two files with the same name, and LabVIEW can mix them up. Save the x64 one only in 64-bit
   LabVIEW and the x86 one only in 32-bit. Afterwards, build an exe in both: `data\WebView2Loader.dll` should be 195,440 bytes in 64-bit and 155,504 in 32-bit.
   Mass compiling did not mix them up when tested, but VIPM does; `..\package\README.md` says how the package handles it.
