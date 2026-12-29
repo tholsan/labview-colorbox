@@ -1,80 +1,90 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace ColorPicker
 {
-    /// <summary>The files embedded in the DLL.</summary>
+    /// <summary>Where the picker finds Microsoft's WebView2 files, its page and its data. Nothing is unpacked.</summary>
     internal static class Files
     {
-        // The module id changes with every build, so a new DLL never meets an old build's files.
-        private static readonly string Root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ColorPickerHost");
-        private static readonly string Version = typeof(Files).Assembly.GetName().Version + "-" +
-            typeof(Files).Module.ModuleVersionId.ToString("N").Substring(0, 8);
+        private const string Loader = "WebView2Loader.dll";
+        private const string Managed = "Microsoft.Web.WebView2.";
 
-        public static Assembly ResolveEmbedded(object sender, ResolveEventArgs e)
+        /// <summary>
+        /// The folders to look in. A program built with LabVIEW loads this DLL from memory, so it does not know its own folder.
+        /// The native loader does: a VI links to it, so LabVIEW has already loaded it from the folder with the program's DLLs.
+        /// </summary>
+        private static IEnumerable<string> Folders()
         {
-            string name = new AssemblyName(e.Name).Name;
-            if (!name.StartsWith("Microsoft.Web.WebView2.", StringComparison.Ordinal)) return null;
-            foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies())
-                if (loaded.FullName == e.Name) return loaded;
-            byte[] bytes = Read(name + ".dll");
-            return bytes == null ? null : Assembly.Load(bytes);
+            string own = typeof(Files).Assembly.Location;
+            if (own.Length > 0) yield return Path.GetDirectoryName(own);
+            IntPtr module = GetModuleHandle(Loader);
+            var path = new StringBuilder(32768);
+            if (module != IntPtr.Zero && GetModuleFileName(module, path, path.Capacity) > 0) yield return Path.GetDirectoryName(path.ToString());
+            yield return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data");
+            yield return AppDomain.CurrentDomain.BaseDirectory;
         }
 
-        /// <summary>Extracts the page and returns its folder.</summary>
-        public static string PageFolder()
+        private static string Find(string file)
         {
-            string folder = Path.Combine(Root, Version, "page");
-            Extract("picker.html", folder, "picker.html");
-            return folder;
+            foreach (string folder in Folders())
+                if (File.Exists(Path.Combine(folder, file))) return Path.Combine(folder, file);
+            return null;
         }
 
-        /// <summary>Extracts the native loader for this process and returns its folder.</summary>
+        private static Assembly Loaded(Predicate<AssemblyName> wanted)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (wanted(a.GetName())) return a;
+            return null;
+        }
+
+        /// <summary>For AssemblyResolve: .NET does not look beside a DLL that was loaded from memory.</summary>
+        public static Assembly Resolve(object sender, ResolveEventArgs e)
+        {
+            if (!e.Name.StartsWith(Managed, StringComparison.Ordinal)) return null;
+            Assembly loaded = Loaded(n => n.FullName == e.Name);
+            if (loaded != null) return loaded;
+            string path = Find(new AssemblyName(e.Name).Name + ".dll");
+            return path == null ? null : Assembly.LoadFrom(path);
+        }
+
+        /// <summary>Gives a missing file a readable error.</summary>
+        public static void CheckManaged()
+        {
+            foreach (string name in new[] { Managed + "Core", Managed + "WinForms" })
+                if (Find(name + ".dll") == null && Loaded(n => n.Name == name) == null) throw Missing(name + ".dll");
+        }
+
+        /// <summary>The folder of the native loader for this process: in Microsoft's layout, or directly beside the others as in a built program.</summary>
         public static string LoaderFolder()
         {
-            string bits = Environment.Is64BitProcess ? "x64" : "x86";
-            string folder = Path.Combine(Root, Version, bits);
-            Extract("WebView2Loader." + bits + ".dll", folder, "WebView2Loader.dll");
-            return folder;
+            string path = Find(Path.Combine("runtimes", Environment.Is64BitProcess ? "win-x64" : "win-x86", "native", Loader)) ?? Find(Loader);
+            if (path == null) throw Missing(Loader);
+            return Path.GetDirectoryName(path);
         }
+
+        public static Stream Page() { return typeof(Files).Assembly.GetManifestResourceStream("picker.html"); }
 
         /// <summary>One per program and bitness: programs that differ in DPI mode cannot share a browser.</summary>
         public static string UserDataFolder()
         {
             string exe = Path.GetFileNameWithoutExtension(System.Windows.Forms.Application.ExecutablePath);
-            return Path.Combine(Root, "WebView2", exe + (Environment.Is64BitProcess ? "-x64" : "-x86"));
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ColorPickerHost", "WebView2",
+                exe + (Environment.Is64BitProcess ? "-x64" : "-x86"));
         }
 
-        private static void Extract(string resource, string folder, string name)
+        private static Exception Missing(string file)
         {
-            byte[] wanted = Read(resource);
-            if (wanted == null) throw new FileNotFoundException("The color picker's file " + resource + " is missing from ColorPickerHost.dll.");
-            string path = Path.Combine(folder, name);
-            if (Same(path, wanted)) return;
-            Directory.CreateDirectory(folder);
-            File.WriteAllBytes(path, wanted);
+            return new FileNotFoundException("The color picker's file " + file + " is missing. Looked in " + string.Join("; ", Folders()) + ".");
         }
 
-        private static bool Same(string path, byte[] wanted)
-        {
-            if (!File.Exists(path)) return false;
-            byte[] found = File.ReadAllBytes(path);
-            if (found.Length != wanted.Length) return false;
-            for (int i = 0; i < found.Length; i++) if (found[i] != wanted[i]) return false;
-            return true;
-        }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr GetModuleHandle(string name);
 
-        private static byte[] Read(string resource)
-        {
-            using (Stream s = typeof(Files).Assembly.GetManifestResourceStream(resource))
-            {
-                if (s == null) return null;
-                var copy = new MemoryStream();
-                s.CopyTo(copy);
-                return copy.ToArray();
-            }
-        }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetModuleFileName(IntPtr module, StringBuilder path, int size);
     }
 }

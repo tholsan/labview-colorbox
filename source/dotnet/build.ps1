@@ -21,14 +21,19 @@ New-Item -ItemType Directory -Force $bin | Out-Null
 $arguments = @('/nologo', '/noconfig', '/nostdlib', '/target:library', '/platform:anycpu', '/optimize', '/warn:4', '/utf8output', '/codepage:65001',
     "/out:$bin\ColorPickerHost.dll")
 $arguments += 'mscorlib', 'System', 'System.Core', 'System.Drawing', 'System.Windows.Forms', 'System.Web.Extensions' | ForEach-Object { "/reference:$ref\$_.dll" }
-$arguments += 'Core', 'WinForms' | ForEach-Object { "/reference:$wv\lib\net462\Microsoft.Web.WebView2.$_.dll"; "/resource:$wv\lib\net462\Microsoft.Web.WebView2.$_.dll,Microsoft.Web.WebView2.$_.dll" }
-$arguments += 'x86', 'x64' | ForEach-Object { "/resource:$wv\build\native\$_\WebView2Loader.dll,WebView2Loader.$_.dll" }
+$arguments += 'Core', 'WinForms' | ForEach-Object { "/reference:$wv\lib\net462\Microsoft.Web.WebView2.$_.dll" }
 $arguments += "/resource:$root\src\picker.html,picker.html"
 $arguments += (Get-ChildItem "$root\src\*.cs").FullName
 & $csc $arguments
 if ($LASTEXITCODE) { throw "The build failed ($LASTEXITCODE)." }
+# Microsoft's files go beside the DLL, unchanged and in Microsoft's own layout.
+'Core', 'WinForms' | ForEach-Object { Copy-Item "$wv\lib\net462\Microsoft.Web.WebView2.$_.dll" $bin }
+foreach ($a in 'x64', 'x86') {
+    New-Item -ItemType Directory -Force "$bin\runtimes\win-$a\native" | Out-Null
+    Copy-Item "$wv\build\native\$a\WebView2Loader.dll" "$bin\runtimes\win-$a\native"
+}
 Copy-Item "$wv\LICENSE.txt" "$bin\WebView2-LICENSE.txt"
 Copy-Item "$wv\NOTICE.txt" "$bin\WebView2-NOTICE.txt"
-try { Copy-Item "$bin\ColorPickerHost.dll" "$root\..\Color Picker" }
-catch { Write-Warning 'Color Picker\ColorPickerHost.dll was NOT updated: LabVIEW has it open. Close LabVIEW and build again.' }
-Get-Item "$bin\ColorPickerHost.dll" | Select-Object Name, Length
+try { Copy-Item "$bin\*" "$root\..\Color Picker" -Recurse -Force }
+catch { Write-Warning 'The files in Color Picker\ were NOT all updated: LabVIEW has them open. Close LabVIEW and build again.' }
+Get-ChildItem $bin -Recurse -File | Select-Object Length, FullName

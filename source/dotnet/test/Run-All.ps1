@@ -11,8 +11,8 @@ $one = {
     }
 }
 $jobs = @(
-    Start-Job $one -ArgumentList 'System32', 9333, @('main', 'missing-runtime', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload'), "$PSScriptRoot\Test-Host.ps1"
-    Start-Job $one -ArgumentList 'SysWOW64', 9444, @('missing-runtime', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload', 'main'), "$PSScriptRoot\Test-Host.ps1"
+    Start-Job $one -ArgumentList 'System32', 9333, @('main', 'missing-runtime', 'files', 'built-program', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload'), "$PSScriptRoot\Test-Host.ps1"
+    Start-Job $one -ArgumentList 'SysWOW64', 9444, @('missing-runtime', 'files', 'built-program', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload', 'main'), "$PSScriptRoot\Test-Host.ps1"
 )
 $lines = $jobs | ForEach-Object { $_ | Receive-Job -Wait -AutoRemoveJob }
 $lines

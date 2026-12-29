@@ -123,7 +123,6 @@ namespace ColorPicker
 
         private void StartBrowser()
         {
-            string page = Files.PageFolder();
             UseOurLoader();
             CoreWebView2Environment.GetAvailableBrowserVersionString();     // throws if the runtime is missing
 
@@ -134,7 +133,7 @@ namespace ColorPicker
             {
                 if (w != web) return;
                 if (!e.IsSuccess) { DropBrowser(); Fail("WebView2 could not start: " + e.InitializationException.Message); return; }
-                Configure(w.CoreWebView2, page);
+                Configure(w.CoreWebView2);
             };
             web = w;
             Controls.Add(w);
@@ -154,14 +153,18 @@ namespace ColorPicker
             }
         }
 
-        private void Configure(CoreWebView2 core, string page)
+        private void Configure(CoreWebView2 core)
         {
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreBrowserAcceleratorKeysEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
-            core.SetVirtualHostNameToFolderMapping("picker.example", page, CoreWebView2HostResourceAccessKind.Deny);
+            // The page is answered from memory. https makes it a secure context, which the eyedropper needs.
+            core.AddWebResourceRequestedFilter(Origin + "*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += (s, e) => e.Response = e.Request.Uri == Origin + "picker.html"
+                ? core.Environment.CreateWebResourceResponse(Files.Page(), 200, "OK", "Content-Type: text/html; charset=utf-8")
+                : core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
             core.NavigationStarting += (s, e) => e.Cancel = !e.Uri.StartsWith(Origin, StringComparison.Ordinal);
             core.FrameNavigationStarting += (s, e) => e.Cancel = true;
             core.NewWindowRequested += (s, e) => e.Handled = true;

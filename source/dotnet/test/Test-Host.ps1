@@ -11,10 +11,10 @@ function Check($name, $ok, $detail = '') {
     '{0}  [{1}] {2}  {3}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $bits, $name, $detail
 }
 
-# The DLL alone in an empty folder, as LabVIEW would find it: proves that nothing beside it is needed.
+# The DLL and Microsoft's files in a folder of their own, as LabVIEW would find them.
 $alone = Join-Path $env:TEMP "ColorPickerHostTest-$PID"
 New-Item -ItemType Directory -Force $alone | Out-Null
-Copy-Item (Join-Path $PSScriptRoot '..\bin\ColorPickerHost.dll') $alone
+Copy-Item (Join-Path $PSScriptRoot '..\bin\*') $alone -Recurse -Force
 
 function New-Picker { New-Object ColorPicker.ColorPickerHost }
 function Wait-Message($picker, $type, $ms = 15000) {
@@ -113,6 +113,35 @@ switch ($Scenario) {
     $p.Preload(); Start-Sleep -Milliseconds 300; $p.Open('{"color":"#112233"}'); $m = Wait-Message $p 'error' 10000
     Check 'Preload is silent, the next open reports it' ($m.text -match 'not installed') $m.text
     Check 'Open returned at once' ($openMs -lt 100) "$openMs ms"
+    $p.Dispose()
+}
+
+'files' {
+    # Microsoft's files beside the DLL: a missing one is named, and the layout of a built LabVIEW program works too
+    [void][Reflection.Assembly]::LoadFrom("$alone\ColorPickerHost.dll")
+    $core = "$alone\Microsoft.Web.WebView2.Core.dll"; Rename-Item $core 'away'
+    $p = New-Picker; $p.Open('{"color":"#112233"}'); $m = Wait-Message $p 'ready'
+    Check 'A missing managed file is named' ($m.type -eq 'error' -and $m.text -match 'WebView2\.Core\.dll is missing') $m.text
+    Rename-Item "$alone\away" 'Microsoft.Web.WebView2.Core.dll'
+    Rename-Item "$alone\runtimes" 'elsewhere'
+    $p.Open('{"color":"#112233"}'); $m = Wait-Message $p 'ready'
+    Check 'A missing loader is named' ($m.type -eq 'error' -and $m.text -match 'WebView2Loader\.dll is missing') $m.text
+    Copy-Item "$alone\elsewhere\win-$bits\native\WebView2Loader.dll" $alone
+    $p.Open('{"color":"#112233"}'); $m = Wait-Message $p 'ready'
+    Check 'The loader is also found beside the DLL' ($m.type -eq 'ready') "$($m.ms) ms $($m.text)"
+    $p.Dispose()
+}
+
+'built-program' {
+    # An exe built with LabVIEW: all DLLs in one folder, ours loaded from memory, the native loader already loaded by LabVIEW
+    Copy-Item "$alone\runtimes\win-$bits\native\WebView2Loader.dll" $alone; Remove-Item "$alone\runtimes" -Recurse
+    Add-Type -Namespace Native -Name K -MemberDefinition '[DllImport("kernel32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr LoadLibrary(string path);'
+    $loader = [Native.K]::LoadLibrary("$alone\WebView2Loader.dll")
+    $dll = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$alone\ColorPickerHost.dll"))
+    $types = try { $dll.GetTypes().Count } catch { 0 }
+    Check 'Loaded from memory: the DLL does not know its folder, and its types can be listed' ($loader -ne 0 -and $dll.Location -eq '' -and $types -gt 0)
+    $p = [Activator]::CreateInstance($dll.GetType('ColorPicker.ColorPickerHost')); $p.Open('{"color":"#112233"}'); $m = Wait-Message $p 'ready'
+    Check 'Loaded from memory: the picker opens' ($m.type -eq 'ready') "$($m.ms) ms $($m.text)"
     $p.Dispose()
 }
 

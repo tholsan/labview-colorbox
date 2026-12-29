@@ -5,7 +5,7 @@ using System.Threading;
 
 [assembly: AssemblyTitle("ColorPickerHost")]
 [assembly: AssemblyVersion("0.2.0.0")]          // the VIs refer to this one: do not raise it when only the file version changes
-[assembly: AssemblyFileVersion("0.3.2.0")]
+[assembly: AssemblyFileVersion("0.4.0.0")]
 
 namespace ColorPicker
 {
@@ -22,7 +22,7 @@ namespace ColorPicker
         static ColorPickerHost()
         {
             // Must run before any WebView2 type is touched. Only PickerWindow touches them.
-            AppDomain.CurrentDomain.AssemblyResolve += Files.ResolveEmbedded;
+            AppDomain.CurrentDomain.AssemblyResolve += Files.Resolve;
             AppDomain.CurrentDomain.DomainUnload += (s, e) => Engine.Stop();
         }
 
@@ -149,6 +149,7 @@ namespace ColorPicker
             lock (gate) starter = latest;
             try
             {
+                Files.CheckManaged();       // before the first use of PickerWindow, which needs them
                 PickerWindow.RunMessageLoop(w =>
                 {
                     lock (gate)

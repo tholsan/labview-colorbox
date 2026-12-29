@@ -4,14 +4,17 @@
 
 # Shared objects (inc. Windows DLLs)
 *.dll
-# The picker's own DLL is part of the library
-!source/Color Picker/ColorPickerHost.dll
+# The picker's own DLL and Microsoft's WebView2 files are part of the library
+!source/Color Picker/**/*.dll
 *.so
 *.so.*
 *.dylib
 
 # Executables
 *.exe
+
+# Built packages (delivered as GitHub releases)
+/builds/
 
 # Built demo of the parked prototype
 /prototype-no-dll/builds/

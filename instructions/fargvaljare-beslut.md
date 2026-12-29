@@ -1,7 +1,5 @@
 # Färgväljare och färgfångare – beslut och förslag
 
-Uppdaterad 2026-12-26. Klickbar skiss: https://claude.ai/artifact/A64yuya8nvkiN7RDbRTx17
-
 ## Beslutat
 - Ersätter bara popupen när man klickar på en befintlig color box. Resten av gränssnittet behålls.
 - Fristående funktion som kan användas i andra projekt. Anroparen skickar in startfärg och, valfritt, extra färger med egen rubrik (t.ex. "I knappen") och namngiven opacitet.

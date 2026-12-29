@@ -3,8 +3,8 @@
 A color picker for LabVIEW that replaces the popup palette of the built-in color box. It has sliders for hue, color
 strength and lightness, Hex and RGB fields, an eyedropper for the whole screen, opacity, recent colors and live preview.
 
-Status: works in LabVIEW 2026 64-bit. The VIs are saved for LabVIEW 2020 but have not been tested there yet. There is no
-VIPM package yet.
+Status: tested in LabVIEW 2024 (64-bit), 2025 (32-bit) and 2026 (32 and 64-bit). The VIs are saved for LabVIEW 2020 but have not
+been tested there yet. The same goes for the VIPM package.
 
 ## Requirements
 
@@ -23,7 +23,9 @@ To use the picker in your own project, add `source/Color Picker/Color Picker.lvl
 | | |
 |---|---|
 | `source/` | The library, example, tests and the DLL's source |
+| `package/` | Builds the VIPM package. See [its README](package/README.md) |
 | `docs/gate1-result.md` | Measurements from the first prototype |
+| `docs/gate3-result.md` | Tests before delivery |
 | `prototype-no-dll/` | Parked experiment: the picker without a DLL of our own. See [its README](prototype-no-dll/README.md) |
 | `instructions/` | Decisions and plan (partly in Swedish) |
 | `docs/todo.md` | What remains to be done |
@@ -32,5 +34,5 @@ To use the picker in your own project, add `source/Color Picker/Color Picker.lvl
 
 Mozilla Public License 2.0, see [LICENSE](LICENSE).
 
-`ColorPickerHost.dll` contains Microsoft's WebView2 files, which have
-[their own license](source/Color%20Picker/WebView2-LICENSE.txt).
+The WebView2 DLLs beside `ColorPickerHost.dll` are Microsoft's and have
+[their own license](source/Color%20Picker/WebView2-LICENSE.txt). What each DLL does is described in [source/README.md](source/README.md#the-dlls).

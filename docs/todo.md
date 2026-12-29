@@ -5,10 +5,9 @@ The picker is in `source\` (see its README). The decisions and gates are in `ins
 ## Gate 3: delivery
 
 - Open the library in LabVIEW 2020 and run the example.
-- Build a VIPM package and install it. Test rows 14 and 15 in `gate1-result.md`.
+- Install the VIPM package in LabVIEW 2020 and look at the palette.
 - Run the example exe on a computer without LabVIEW and developer tools.
-- Find out why LabVIEW crashes when the project is closed while the example runs and its panel is closed afterwards.
-  See "Known problems" in `..\prototype-no-dll\README.md`.
+- Try version 0.4.0 on a second screen. Results so far are in `gate3-result.md`.
 
 ## Later
 
@@ -19,4 +18,8 @@ The picker is in `source\` (see its README). The decisions and gates are in `ins
 
 ## Features, next, etc
 
-- Scroll wheel when numeric or slider is selected should increase or decrease value.
+- Cleaner example code. Init with all init code (reg event etc)? One simplest possible example, one with all features.
+- Paste from clipboard -> get color palette
+- Scroll wheel when numeric or slider is selected should increase or decrease value, Even the hex value. Like LabVIEW does.
+- save/load palette?
+- Do we need licence-notice in VI description?

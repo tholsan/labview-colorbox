@@ -56,8 +56,8 @@ thread (a modal dialog, a slow property node, another UI-thread VI) freezes the 
 - **Eyedropper:** a click with it ended the browser process (error 1172) in the test on the locked computer. No result
   from a normal, unlocked computer has been written down.
 - **LabVIEW crash:** closing the project while the demo runs, and then closing its panel or opening the project again, crashed
-  LabVIEW. The example in `..\source` also crashed when its panel was closed after the project, so this is not specific to the
-  prototype. The cause is unknown. In the tests a helper VI had started the VIs; a run started by hand was not tested.
+  LabVIEW. This is not specific to the prototype: the example in `..\source` and NI's own `Task Monitor Using .NET Objects.vi` crash
+  LabVIEW 2026 in the same way. In the tests a helper VI had started the VIs; a run started by hand was not tested.
 - If the WebView2 Runtime is missing, the error comes only after a 20 s timeout.
 - The picker is on top of other programs' windows too.
 - 64-bit only so far. The block diagrams are very wide.
