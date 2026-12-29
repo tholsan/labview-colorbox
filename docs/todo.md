@@ -1,31 +1,25 @@
 # Todo
 
-The picker is in `source\` (see its README). The first decisions are in `instructions\`. Version 0.5 is built as a VIPM package; its tests are in `version-0.5-result.md`.
+The picker is in `source\` (see its README). The first decisions are in `instructions\`. Version 0.6 is built as a VIPM package; its tests are in `version-0.6-result.md`.
 
 ## Plan
 
-### 1. Version 0.6: color catcher (gate 4)
-
-- Paste a picture, or capture a part of the screen with Win+Shift+S and Ctrl+V. The main colors in it are shown, and the user chooses which to keep.
-- In the picker, a pasted picture gives swatches, as a pasted text with color codes already does.
-- New VI `Catch Colors.vi` returns the chosen colors. The caller can give names (such as Background, Text) and the user confirms which color gets which name.
-
-### 2. Button Creator (gate 5)
+### 1. Button Creator (gate 5)
 
 - Use the picker and the catcher there. The code is in another repository, so agree on the changes first.
 - Its backlog item 2 says CIE LCH, but the picker uses OKLCH. Decide on one.
 
 ### Not decided
 
-- Save and load palettes. `instructions\fargvaljare-beslut.md` left palette files out. Suggestion, after 0.6: named palettes kept in the picker, and copy and paste
+- Save and load palettes. `instructions\fargvaljare-beslut.md` left palette files out. Suggestion: named palettes kept in the picker, and copy and paste
   as text instead of files.
 
 ## Tests by hand
 
-Version 0.5, in LabVIEW 2026:
+Version 0.6, in LabVIEW 2026:
 
-- Click outside the picker: on the panel, on the diagram, on another color box, and in another program (which must not close it).
-- Scroll wheel and arrow keys in the fields and on the sliders.
+- `Catch Colors Example.vi`: Capture area, and Ctrl+V after Win+Shift+S. Do the suggested colors for Background, Icon and Text suit your own buttons?
+- The capture button and Ctrl+V with a picture in the ordinary picker.
 
 On other computers:
 

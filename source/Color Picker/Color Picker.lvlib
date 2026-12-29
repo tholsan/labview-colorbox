@@ -21,13 +21,16 @@
 	</Item>
 	<Item Name="community" Type="Folder">
 		<Property Name="NI.LibItem.Scope" Type="Int">4</Property>
+		<Item Name="Catch Options To JSON.vi" Type="VI" URL="../Catch Options To JSON.vi"/>
 		<Item Name="Get Color Boxes.vi" Type="VI" URL="../Get Color Boxes.vi"/>
+		<Item Name="Parse Caught Colors.vi" Type="VI" URL="../Parse Caught Colors.vi"/>
 		<Item Name="Parse Picker Message.vi" Type="VI" URL="../Parse Picker Message.vi"/>
 		<Item Name="Picker Options To JSON.vi" Type="VI" URL="../Picker Options To JSON.vi"/>
 		<Item Name="Prepare Box Options.vi" Type="VI" URL="../Prepare Box Options.vi"/>
 	</Item>
 	<Item Name="Init Color Picker.vi" Type="VI" URL="../Init Color Picker.vi"/>
 	<Item Name="Pick Color.vi" Type="VI" URL="../Pick Color.vi"/>
+	<Item Name="Catch Colors.vi" Type="VI" URL="../Catch Colors.vi"/>
 	<Item Name="Create Live Color Event.vi" Type="VI" URL="../Create Live Color Event.vi"/>
 	<Item Name="Position Below Control.vi" Type="VI" URL="../Position Below Control.vi"/>
 	<Item Name="Color Picker Options.ctl" Type="VI" URL="../Color Picker Options.ctl"/>

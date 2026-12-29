@@ -8,7 +8,7 @@ $stage = Join-Path $root 'builds\stage'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory "$stage\Examples" | Out-Null
 Copy-Item "$root\source\Color Picker" $stage -Recurse
-Copy-Item "$root\source\Examples\Color Picker Simple Example.vi", "$root\source\Examples\Color Picker Example.vi" "$stage\Examples"
+Copy-Item "$root\source\Examples\*.vi" "$stage\Examples"
 Copy-Item "$root\LICENSE" "$stage\Color Picker"
 # VIPM saves every VI, here in 64-bit LabVIEW, which changes the link to the 32-bit WebView2Loader.dll. Post-Install.vi puts this copy
 # back in 32-bit LabVIEW. See README.md.

@@ -9,7 +9,8 @@ owned by a small .NET DLL. For most programs, one call to one VI is enough.
    `powershell -ExecutionPolicy Bypass -File dotnet\build.ps1`. It needs Visual Studio Build Tools and, the first time, internet.
 2. Open `Color Picker Dev.lvproj` and run `Examples\Color Picker Simple Example.vi`. Click a color box.
 
-Uninstall the VIPM package from that LabVIEW first. LabVIEW may otherwise use the installed DLL instead of the one here.
+Uninstall the VIPM package from that LabVIEW first. Both have a library named `Color Picker.lvlib`, and LabVIEW can mix VIs and DLLs from the two: a VI is
+then not executable, or an older picker opens. If that has happened, uninstall the package, clear the compiled object cache (Tools > Advanced) and restart LabVIEW.
 
 ## Use it in a project
 
@@ -33,6 +34,22 @@ clusters, now opens the picker instead of LabVIEW's popup:
 - Use gives a Value Change event also when the color is the same as before.
 - **Handle `Panel Close?`** with `Discard?` TRUE, and stop your loop there, as both examples do. Otherwise LabVIEW may keep the VI running
   without a window, or crash, when the user closes the panel with X while the VI runs.
+
+### Several colors at once: Catch Colors.vi
+
+Opens a window where the user marks a part of the screen, or pastes a picture with Ctrl+V. It shows the main colors in the picture, and the user chooses.
+`Catch Colors Example.vi` shows it.
+
+| Terminal | |
+|---|---|
+| Names | Optional. What you need colors for, such as Background, Icon, Text. The window suggests a color for each, and the user can change them |
+| Colors | U32, 0x00RRGGBB. With names: one for each name, in the same order. Without: the ones the user chose |
+| Accepted | TRUE when the user pressed Use |
+| Options | Optional. The title, language and position are used |
+
+- The suggestions are guesses: the largest area is taken as the background, and the colors that differ most from it as the others.
+- **Capture area** uses Windows' own screen clip, the same as Win+Shift+S. The picture replaces what was on the clipboard.
+- The picture stays on the computer and is not saved.
 
 ### Your own code: Pick Color.vi
 
@@ -64,7 +81,8 @@ done, like LabVIEW's own dialogs:
 ## What the user can do in the picker
 
 Pick in an area or with sliders for hue, color strength and lightness; type Hex or RGB; use the eyedropper anywhere on the screen; take one of
-the caller's own or the recent colors; paste a color code, or a text with several (such as CSS), with Ctrl+V. The scroll wheel
+the caller's own or the recent colors; paste a color code, a text with several (such as CSS) or a picture, with Ctrl+V; or press the
+button with a frame to capture a part of the screen and get its colors. The scroll wheel
 and arrow up/down step the control that has focus. In a field they step the digit to the left of the cursor, or the lowest of the selected digits. The sliders use OKLCH, and color
 strength is a percentage of what the screen can show, so every position is a real color. Swedish or English, by default as Windows.
 
@@ -75,15 +93,17 @@ strength is a percentage of what the screen can show, so every position is a rea
 | `Color Picker\` | The library, all that a project needs |
 | `Examples\Color Picker Simple Example.vi` | One call to `Init Color Picker.vi`, and a Value Change event |
 | `Examples\Color Picker Example.vi` | The same for two color boxes, and `Pick Color.vi` with opacity and live preview for the third |
+| `Examples\Catch Colors Example.vi` | One button that calls `Catch Colors.vi`, and the colors it returned |
 | `Tests\` | Caraya tests, see below |
 | `Color Picker Dev.lvproj` | Project for working on the library. Save version 2020 |
 | `spec.md` | What each VI must do. The tests take their expected values from here |
-| `dotnet\src\` | `ColorPickerHost.cs` (what LabVIEW calls), `PickerWindow.cs`, `PickerOptions.cs`, `Files.cs`, `picker.html` |
+| `dotnet\src\` | `ColorPickerHost.cs` (what LabVIEW calls), `PickerWindow.cs`, `ScreenCapture.cs`, `PickerOptions.cs`, `Files.cs`, `picker.html` |
 | `dotnet\test\` | Tests of the DLL without LabVIEW, and scripts that press the picker's buttons |
 
 How it fits together: `Pick Color.vi` turns the options into JSON (`Picker Options To JSON.vi`), loads the DLL (`Load Color Picker DLL.vi`),
 creates a `ColorPickerHost`, calls `Open`, asks `Poll` every 20 ms and reads the answers (`Parse Picker Message.vi`), and always calls `Dispose`.
 `Init Color Picker.vi` starts `Color Box Handler.vi` in the background. It catches the clicks on the color boxes and runs `Edit Color Box.vi`, which does the same as `Pick Color.vi` for one box.
+`Catch Colors.vi` uses the same DLL, window and page, with `"mode":"catch"` in the options. The colors are found by the page (`mainColors` in `picker.html`).
 The DLL owns the window on a thread of its own. The browser stays warm for 5 minutes after the last picker, or until the program ends if it called
 `Preload Color Picker.vi`, so the next one opens at once. It uses about 150-250 MB of memory meanwhile. It also ends when the program that called the picker stops, because LabVIEW then unloads the DLL.
 The browser's data, with the recent colors, is in `%LOCALAPPDATA%\ColorPickerHost`.
@@ -110,7 +130,7 @@ Why it is done this way:
 
 ## Tests
 
-- **LabVIEW:** run `Tests\Run Color Picker Tests.vi`. It should report 60 tests and 0 failures. Check the number too: Caraya leaves out a test it cannot load, without a failure. A failed test shows the expected and the actual value.
+- **LabVIEW:** run `Tests\Run Color Picker Tests.vi`. It should report 81 tests and 0 failures. Check the number too: Caraya leaves out a test it cannot load, without a failure. A failed test shows the expected and the actual value.
 - **Many calls:** start `powershell -File dotnet\test\Answer-Pickers.ps1`, then run `Tests\Pick Color Soak.vi` with `Runs` set to 100.
   The script presses Use in every picker. `Accepted Count` should be 100 and `Error out` empty.
 - **DLL, without LabVIEW:** `powershell -File dotnet\test\Run-All.ps1`, about a minute, 32 and 64 bit. Every line should say PASS; SKIP means that the
@@ -131,6 +151,9 @@ computer's, a computer without the WebView2 Runtime (only simulated), and how it
   LabVIEW and the x86 one only in 32-bit. Afterwards, build an exe in both: `data\WebView2Loader.dll` should be 195,440 bytes in 64-bit and 155,504 in 32-bit.
   Mass compiling did not mix them up when tested, but VIPM does; `..\package\README.md` says how the package handles it.
 - Close LabVIEW before `build.ps1`: it cannot replace a loaded DLL.
+- **Raise `AssemblyVersion` and `AssemblyFileVersion` in `ColorPickerHost.cs` for each release**, build, and then run `powershell -ExecutionPolicy Bypass -File dotnet\Set-AssemblyVersion.ps1` with LabVIEW
+  closed. It writes the new version in the VIs that use the DLL. Without that, LabVIEW may use an older, installed DLL. The version must
+  keep its number of characters, such as 0.7.0.0.
 
 The VIs were generated with LabVIEW MCP 4.2.0 in LabVIEW 2026 and saved for LabVIEW 2020.
 

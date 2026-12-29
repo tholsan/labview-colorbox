@@ -30,7 +30,7 @@ was changed after the build.
 ## Test a new package
 
 1. Install it in 32 and 64-bit LabVIEW: `vipm install <file> --labview-version 2025 --labview-bitness 32`. With Community the file must lie in the repository.
-2. The five VIs are on the palette. Restart LabVIEW, open the installed `Color Picker Simple Example.vi` and `Color Picker Example.vi` without any project, and open the picker. In the
+2. The six VIs are on the palette. Restart LabVIEW, open the installed `Color Picker Simple Example.vi` and `Color Picker Example.vi` without any project, and open the picker. In the
    development project LabVIEW has already loaded Microsoft's files, which can hide a mistake.
 3. Build an exe from an unrelated project in both. `data\WebView2Loader.dll` should be 195,440 bytes in 64-bit and 155,504 in 32-bit, and the exe opens the picker.
 

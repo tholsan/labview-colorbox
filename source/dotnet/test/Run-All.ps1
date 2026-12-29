@@ -13,8 +13,8 @@ $one = {
 # These need the foreground, so nothing else may show windows meanwhile.
 $alone = foreach ($folder in 'System32', 'SysWOW64') { & $one $folder 9333 @('outside') "$PSScriptRoot\Test-Host.ps1" }
 $jobs = @(
-    Start-Job $one -ArgumentList 'System32', 9333, @('main', 'missing-runtime', 'files', 'built-program', 'shadow-copy', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload'), "$PSScriptRoot\Test-Host.ps1"
-    Start-Job $one -ArgumentList 'SysWOW64', 9444, @('missing-runtime', 'files', 'built-program', 'shadow-copy', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload', 'main'), "$PSScriptRoot\Test-Host.ps1"
+    Start-Job $one -ArgumentList 'System32', 9333, @('main', 'pictures', 'missing-runtime', 'files', 'built-program', 'shadow-copy', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload'), "$PSScriptRoot\Test-Host.ps1"
+    Start-Job $one -ArgumentList 'SysWOW64', 9444, @('missing-runtime', 'pictures', 'files', 'built-program', 'shadow-copy', 'no-poll', 'exit-while-open', 'dropped', 'idle', 'domain', 'cold', 'preload', 'preload-then-open', 'exit-after-preload', 'main'), "$PSScriptRoot\Test-Host.ps1"
 )
 $lines = @($alone) + @($jobs | ForEach-Object { $_ | Receive-Job -Wait -AutoRemoveJob })
 $lines

@@ -2,8 +2,8 @@
 
 The tests in `Tests` take their expected values from here.
 
-Folder: `C:\Development\labview-colorbox\source\Color Picker`. The .NET part is done: `ColorPickerHost.dll` (file version 0.3.2.0,
-assembly version 0.2.0.0, which the VIs refer to) lies there.
+Folder: `C:\Development\labview-colorbox\source\Color Picker`. The .NET part is done: `ColorPickerHost.dll` (file version 0.6.0.0,
+assembly version 0.6.0.0, which the VIs refer to) lies there.
 Built and run in LabVIEW 2026 64-bit; only functions that exist in LabVIEW 2020. Every VI is finally saved as 20.0.
 Model for .NET nodes, error handling and style: `Pick Color.vi`.
 
@@ -122,10 +122,45 @@ Opens the picker for one color box and waits until the user is done, as `Pick Co
   color back, so that OldVal in the event is right.
 - Cancel or error: the box gets exactly the value it had, also a transparent one (above 0xFFFFFF).
 
+## Catch Colors.vi (public; reentrant with shared clones)
+
+Takes several colors at once from a picture: a part of the screen or a pasted image. Blocks its caller until the user is done, like `Pick Color.vi`.
+
+| Terminal | Type | |
+|---|---|---|
+| Names | array of strings | optional. What the colors are for, such as Background, Icon, Text. Empty: the user chooses any number of colors |
+| Options | the typedef | optional. Only title, language and position are used |
+| Error in | | recommended |
+| Colors | array of U32, 0x00RRGGBB | with names: exactly one for each name, in the same order. Without: the chosen ones, largest area first, then those the user added. Empty when not accepted |
+| Accepted | boolean | TRUE when the user pressed Use |
+| Error out | | |
+
+1. With an error in: nothing opens, Colors empty, Accepted FALSE, the error passed on.
+2. Same loop, error code 5001 and `Dispose()` rule as `Pick Color.vi`. There are no `change` messages.
+3. An accepted answer without colors, or with another number than there are names, is error 5001 too, with Accepted FALSE: an older DLL is then loaded.
+
+## Catch Options To JSON.vi (community)
+
+In: `Names`, `Options`, `Error in`. Out: `JSON`, `Error out`. The text of `Picker Options To JSON.vi` with color 0, plus `"mode":"catch"` and `"names":["...",...]`
+(always there, `[]` when empty). Names must survive quotes, backslashes and national letters, as in `Picker Options To JSON.vi`.
+
+## Parse Caught Colors.vi (community)
+
+In: `Message` (`{"type":"accept","colors":["#0F6CBD","#FFFFFF"],"sent":1}`), `Error in`. Out: `Colors` (array of U32), `Error out`. In order, upper or lower case.
+No `colors` in the message: an empty array and no error.
+
+## Pictures in the picker and the catcher (the DLL's page)
+
+- At most 8 colors, largest area first. Nearly equal colors become one. A plain area gives exactly its own color.
+- Mixed colors on smoothed edges, such as around text, are left out. Transparent parts are not counted.
+- Suggestions for names: the one that contains "backgr" or "bakgr", otherwise the first, gets the largest area. The others get the colors that differ most
+  from it, in order; a color around the whole picture (the panel behind a button) comes last. With too few colors, the last one is used again (icon and text are often equal).
+- A capture hides the picker, starts Windows' own screen clip and shows the picker again when a new picture is on the clipboard or the user has stopped it.
+
 ## Helpers
 
-`Escape JSON String.vi` and `Fire Live Color.vi` are private. `Picker Options To JSON.vi`, `Parse Picker Message.vi`, `Get Color Boxes.vi` and
-`Prepare Box Options.vi` have community
+`Escape JSON String.vi` and `Fire Live Color.vi` are private. `Picker Options To JSON.vi`, `Parse Picker Message.vi`, `Catch Options To JSON.vi`,
+`Parse Caught Colors.vi`, `Get Color Boxes.vi` and `Prepare Box Options.vi` have community
 scope, so that `Tests\Color Picker Tests.lvlib` (a friend) can call them.
 
 `Get Color Boxes.vi` finds the boxes for `Init Color Picker.vi`. Indicators are included, since the handler decides at each click. With an error in, both lists are empty.

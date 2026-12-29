@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -28,6 +29,8 @@ namespace ColorPicker
         private PickerOptions options;              // the latest request
         private IntPtr previous;                    // the window that was in front before the picker
         private bool wasInFront;                    // the picker, and not another program, had the user's attention last
+        private readonly ScreenCapture capture = new ScreenCapture();
+        private byte[] picture;                     // the latest capture, until the page has fetched it
         private Size cssSize = new Size(320, 480);
         private uint dpi = 96;
 
@@ -70,6 +73,7 @@ namespace ColorPicker
             if (active && options.Owner != o.Owner) Cancel("replaced");
             options = o;
             active = true;
+            capture.Stop();
             idle.Stop();
             watch.Start();
             Text = o.Title;
@@ -103,6 +107,8 @@ namespace ColorPicker
         private void End()
         {
             active = false;
+            capture.Stop();
+            picture = null;
             watch.Stop();
             if (!Engine.KeepReady) idle.Start();
             bool front = Visible && Native.GetForegroundWindow() == Handle;
@@ -163,9 +169,14 @@ namespace ColorPicker
             core.Settings.IsZoomControlEnabled = false;
             // The page is answered from memory. https makes it a secure context, which the eyedropper needs.
             core.AddWebResourceRequestedFilter(Origin + "*", CoreWebView2WebResourceContext.All);
-            core.WebResourceRequested += (s, e) => e.Response = e.Request.Uri == Origin + "picker.html"
-                ? core.Environment.CreateWebResourceResponse(Files.Page(), 200, "OK", "Content-Type: text/html; charset=utf-8")
-                : core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+            core.WebResourceRequested += (s, e) =>
+            {
+                if (e.Request.Uri == Origin + "picker.html")
+                    e.Response = core.Environment.CreateWebResourceResponse(Files.Page(), 200, "OK", "Content-Type: text/html; charset=utf-8");
+                else if (e.Request.Uri == Origin + "capture.png" && picture != null)
+                    e.Response = core.Environment.CreateWebResourceResponse(new MemoryStream(picture), 200, "OK", "Content-Type: image/png\r\nCache-Control: no-store");
+                else e.Response = core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+            };
             core.NavigationStarting += (s, e) => e.Cancel = !e.Uri.StartsWith(Origin, StringComparison.Ordinal);
             core.FrameNavigationStarting += (s, e) => e.Cancel = true;
             core.NewWindowRequested += (s, e) => e.Handled = true;
@@ -215,6 +226,8 @@ namespace ColorPicker
             if (type == "size") { cssSize = SizeOf(m); if (Visible) FitToScreen(Location); return; }
             if (!active || Convert.ToInt32(m["session"]) != options.Id) return;     // left over from an earlier Open
             m.Remove("session");
+            if (type == "capture") { if (!capture.Running) { capture.Start(); Hide(); } return; }
+            if (type == "captured") { picture = null; return; }
             if (type == "applied")
             {
                 cssSize = SizeOf(m);
@@ -253,11 +266,24 @@ namespace ColorPicker
             FitToScreen(at);
             IntPtr front = Native.GetForegroundWindow();
             if (front != Handle) previous = front;
+            BringUp();
+        }
+
+        private void BringUp()
+        {
             TopMost = true;
             wasInFront = false;
             Show();
             Activate();
             web.Focus();
+        }
+
+        private void CaptureDone()
+        {
+            picture = capture.Picture;
+            BringUp();
+            var message = new Dictionary<string, object> { { "session", options.Id }, { "capture", picture != null ? "picture" : capture.Problem == null ? "none" : "failed" }, { "text", capture.Problem } };
+            web.CoreWebView2.PostWebMessageAsJson(Json.Write(message));
         }
 
         private void FitToScreen(Point at)
@@ -271,6 +297,11 @@ namespace ColorPicker
         private void Watch()
         {
             if (options.Owner.MillisecondsSincePoll > PollTimeout) { Cancel("no-poll"); return; }
+            if (capture.Running)
+            {
+                if (capture.Finished()) CaptureDone();
+                return;
+            }
             if (!Visible)
             {
                 if (unchecked(Environment.TickCount - options.OpenedAt) < StartTimeout) return;

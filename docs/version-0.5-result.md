@@ -23,7 +23,7 @@ in `..\source\README.md`, and what each VI must do is in `..\source\spec.md`.
 ## Found on the way
 
 - **LabVIEW can crash when a running VI is closed with X**, if library VIs were saved in the same session. It happened with the example from 0.4.1 too, also with no picker open.
-  Both examples now handle `Panel Close?`.
+  `Color Picker Example.vi` now handles `Panel Close?`. The simple example does so only from version 0.6; it was closed 43 times without a crash without it.
 - **LabVIEW MCP writes a wrong count for controls that have control references on the diagram.** LabVIEW then logs "Could not find space in ReferenceList"
   each time the VI is loaded, and saving the VI again does not help. It is corrected in `Color Picker Example.vi`, but can come back if the VI is generated again.
 - **Caraya leaves out a test VI that it cannot load**, and still reports no failures. Check that the number of tests is 60.

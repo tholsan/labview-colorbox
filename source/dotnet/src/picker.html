@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://picker.example">
 <title>Color picker</title>
 <style>
 :root { color-scheme: light; --line: #bdbdbd; --edge: #767676; --ink: #1b1b1b; --dim: #595959; }
@@ -42,10 +42,29 @@ label.top { display: flex; justify-content: space-between; }
 .source > span { color: var(--dim); padding-top: 3px; overflow-wrap: anywhere; }
 .source > div { display: flex; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow: auto; padding: 1px; }
 .source button { width: 24px; height: 24px; min-height: 0; padding: 0; border-color: var(--edge); border-radius: 4px; }
+#picker, #catcher { display: grid; gap: 10px; }
+#capture { display: grid; place-items: center; width: 34px; padding: 0; }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* The catcher: several colors from a picture. */
+body.catch { width: 420px; }
+#stage { display: grid; place-items: center; height: 210px; border: 1px solid var(--edge); border-radius: 5px; overflow: hidden; background: #e2e2e2; }
+#stage.empty { background: #fff; padding: 0 40px; text-align: center; }
+#image { cursor: crosshair; background: conic-gradient(#dcdcdc 25%, #fff 0 50%, #dcdcdc 0 75%, #fff 0) 0 0 / 16px 16px; }
+#point { display: flex; gap: 6px; align-items: center; height: 18px; }
+#point i { width: 16px; height: 16px; border: 1px solid var(--edge); border-radius: 3px; }
+#names, #chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 154px; overflow: auto; padding: 1px; }
+#names { grid-template-columns: repeat(2, 1fr); }
+#names button, #chips button { display: flex; gap: 6px; align-items: center; padding: 3px 7px; font-size: 13px; text-align: left; }
+#names i, #chips i { flex: none; width: 20px; height: 20px; border: 1px solid var(--edge); border-radius: 4px; font: 14px/18px "Segoe UI Symbol"; text-align: center; }
+#names span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#names button[aria-checked=true] { outline: 2px solid var(--ink); outline-offset: -1px; }
+#chips button[aria-pressed=true] { background: #fff; color: var(--ink); outline: 1px solid var(--ink); }
+button:disabled { opacity: .45; }
 </style>
 </head>
 <body>
-<div class="row"><button id="modeArea" data-text="area"></button><button id="modeSliders" data-text="sliders"></button><button id="pipette" class="push" data-text="pipette"></button></div>
+<div id="picker">
+<div class="row"><button id="modeArea" data-text="area"></button><button id="modeSliders" data-text="sliders"></button><button id="pipette" class="push" data-text="pipette"></button><button id="capture"><svg viewBox="0 0 18 18"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" /><circle cx="9" cy="9" r="2.2" /></svg></button></div>
 <div id="panes">
   <div id="areaPane">
     <div id="area" tabindex="0" role="slider" aria-valuenow="0"><div id="dot"></div></div>
@@ -66,6 +85,14 @@ label.top { display: flex; justify-content: space-between; }
 <div class="row"><div class="compare"><i id="before"></i><i id="after"></i></div><span class="dim" data-text="compare"></span></div>
 <div id="opacityPart"><label class="top" for="opacity"><span id="opacityLabel"></span><span id="opacityValue"></span></label><input id="opacity" type="range" min="0" max="100"></div>
 <div id="sources"></div>
+</div>
+<div id="catcher" hidden>
+  <div class="row"><button id="captureText" data-text="capture"></button><span class="dim" data-text="orPaste"></span></div>
+  <div id="stage"><canvas id="image"></canvas><span id="empty" class="dim" data-text="empty"></span></div>
+  <div id="point" class="dim"><i></i><span></span></div>
+  <div id="names" role="radiogroup"></div>
+  <div id="chips"></div>
+</div>
 <div id="note" role="status" class="dim" hidden></div>
 <div class="row"><button id="cancel" class="push" data-text="cancel"></button><button id="accept" class="primary" data-text="accept"></button></div>
 <script>
@@ -76,10 +103,16 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const TEXTS = {
   en: { area: 'Area', sliders: 'Sliders', pipette: 'Eyedropper', hue: 'Hue', chroma: 'Color strength', lightness: 'Lightness', compare: 'Before / after',
     opacity: 'Opacity', clipboard: 'Clipboard', swatches: 'Colors', recent: 'Recent', cancel: 'Cancel', accept: 'Use', use: 'Use', areaName: 'Saturation and brightness',
-    areaValue: (s, v) => `Saturation ${s} %, brightness ${v} %`, pipetteFailed: 'The eyedropper did not work: ' },
+    areaValue: (s, v) => `Saturation ${s} %, brightness ${v} %`, pipetteFailed: 'The eyedropper did not work: ',
+    picture: 'From picture', capture: 'Capture area', orPaste: 'or paste a picture with Ctrl+V', empty: 'The colors of the picture are shown here.', noPicture: 'There is no picture on the clipboard.',
+    captureFailed: 'The screen could not be captured: ', pictureFailed: 'The picture could not be read.', chooseColors: 'Choose colors. Click in the picture to add one.',
+    chooseNames: 'Click a name, then its color below or in the picture.' },
   sv: { area: 'Yta', sliders: 'Reglage', pipette: 'Pipett', hue: 'Nyans', chroma: 'Färgstyrka', lightness: 'Ljushet', compare: 'Före / efter',
     opacity: 'Opacitet', clipboard: 'Från urklipp', swatches: 'Färger', recent: 'Senaste', cancel: 'Avbryt', accept: 'Använd', use: 'Använd', areaName: 'Mättnad och ljushet',
-    areaValue: (s, v) => `Mättnad ${s} %, ljushet ${v} %`, pipetteFailed: 'Pipetten fungerade inte: ' }
+    areaValue: (s, v) => `Mättnad ${s} %, ljushet ${v} %`, pipetteFailed: 'Pipetten fungerade inte: ',
+    picture: 'Från bild', capture: 'Fånga område', orPaste: 'eller klistra in en bild med Ctrl+V', empty: 'Bildens färger visas här.', noPicture: 'Det finns ingen bild i urklipp.',
+    captureFailed: 'Skärmen kunde inte fångas: ', pictureFailed: 'Bilden kunde inte läsas.', chooseColors: 'Välj färger. Klicka i bilden för att lägga till en.',
+    chooseNames: 'Klicka på ett namn och sedan på dess färg här under eller i bilden.' }
 };
 let text = TEXTS.en;
 
@@ -141,7 +174,7 @@ const slidersToRgb = (L, strength, H) => oklchToLinear(L, strength * maxChroma(L
 // hex is the answer. hsv and ok are the positions of the two modes; they keep hue and strength when the color has none.
 let session = 0, hex = '#000000', hsv = [0, 0, 0], ok = [0, 0, 0];
 let sliders = false, hasOpacity = false, frame = 0, ready = false;
-let own = [], ownLabel = '', clipboard = [], recent = [];
+let own = [], ownLabel = '', clipboard = [], fromPicture = false, recent = [];
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 
 function hsvFromHex() { const [h, s, v] = rgbToHsv(toRgb(hex)); hsv = [h ?? hsv[0], v ? s : hsv[1], v]; }
@@ -200,7 +233,7 @@ function source(label, colors) {
   return row;
 }
 function drawSources() {
-  $('sources').replaceChildren(...[[text.clipboard, clipboard], [ownLabel, own], [text.recent, recent]].filter(s => s[1].length).map(s => source(...s)));
+  $('sources').replaceChildren(...[[fromPicture ? text.picture : text.clipboard, clipboard], [ownLabel, own], [text.recent, recent]].filter(s => s[1].length).map(s => source(...s)));
   $('sources').hidden = !$('sources').children.length;
 }
 function note(message) { $('note').textContent = message; $('note').hidden = !message; }
@@ -217,13 +250,15 @@ function changed() {                    // at most one change per animation fram
   if (!frame) frame = requestAnimationFrame(() => { frame = 0; send('change', true); });
 }
 function finish(type) {
-  if (!ready) return;
+  if (!ready || (type === 'accept' && $('accept').disabled)) return;
   ready = false;                        // one answer per opening
+  if (catching) { host.postMessage(type === 'accept' ? { session, type, colors: caughtColors(), sent: Date.now() } : { session, type, sent: Date.now() }); return; }
   cancelAnimationFrame(frame); frame = 0;
   if (type === 'accept') { recent = [hex, ...recent.filter(c => c !== hex)].slice(0, 7); store.set('recent', recent); }
   send(type, type === 'accept');
 }
 host.addEventListener('message', e => {
+  if (e.data.capture) { captured(e.data); return; }
   const o = e.data.options;
   session = e.data.session;
   cancelAnimationFrame(frame); frame = 0;
@@ -244,9 +279,16 @@ host.addEventListener('message', e => {
   if (hasOpacity) { $('opacityLabel').textContent = o.opacity.label || text.opacity; $('opacity').value = o.opacity.value ?? 100; }
   $('before').style.background = seeThrough(hex);
   $('pipette').hidden = !window.EyeDropper;
+  $('capture').title = text.capture; $('capture').setAttribute('aria-label', text.capture);
   note('');
   draw();
   drawSources();
+  catching = o.mode === 'catch';
+  $('picker').hidden = catching;
+  $('catcher').hidden = !catching;
+  document.body.classList.toggle('catch', catching);
+  $('accept').disabled = false;
+  if (catching) startCatching([o.names || []].flat());
   ready = true;
   host.postMessage({ session, type: 'applied', ...size() });
 });
@@ -323,7 +365,7 @@ function step(steps) {                  // false when no control that can be ste
 }
 let turned = 0;                         // a touchpad sends many small turns
 addEventListener('wheel', e => {
-  if (e.ctrlKey) return;
+  if (e.ctrlKey || catching) return;
   turned = turned * -e.deltaY < 0 ? 0 : turned;       // the other way: start again
   turned -= e.deltaMode ? e.deltaY * 100 / 3 : e.deltaY;
   const steps = Math.trunc(turned / 100);
@@ -354,14 +396,186 @@ function findColors(t) {
     found.push(m[1] ? longHex(m[1]) : toHex(m.slice(2, 5).map(x => clamp(+x, 0, 255))));
   return unique(found).slice(0, 40);
 }
-addEventListener('paste', e => {        // one color is used at once, several become swatches
+addEventListener('paste', e => {        // a picture gives its colors. In a text, one color is used at once, several become swatches
+  const picture = [...e.clipboardData.files].find(f => f.type.startsWith('image/'));
+  if (picture && (catching || !findColors(e.clipboardData.getData('text')).length)) { e.preventDefault(); usePicture(picture); return; }
+  if (catching) { e.preventDefault(); note(text.noPicture); return; }
   const colors = findColors(e.clipboardData.getData('text'));
   if (!colors.length) return;           // an ordinary paste into a field
   e.preventDefault();
   if (colors.length === 1) { document.activeElement?.blur(); setHex(colors[0]); changed(); return; }
-  clipboard = colors;
+  clipboard = colors; fromPicture = false;
   drawSources();
 });
+
+// ---- Colors in a picture ----
+function rgbToLab(rgb) { const [L, C, H] = rgbToOklch(rgb), a = H * Math.PI / 180; return [L, C * Math.cos(a), C * Math.sin(a)]; }
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);       // 0.02 is just visible
+
+// Is c a mix of a and b, as on a smoothed edge? With ClearType the share differs somewhat between red, green and blue.
+function isMix(c, a, b) {
+  const share = [];
+  for (let i = 0; i < 3; i++) {
+    const d = b[i] - a[i];
+    if (Math.abs(d) < 12) { if (Math.abs(c[i] - a[i]) > 14) return false; continue; }
+    share.push((c[i] - a[i]) / d);
+  }
+  return share.length > 0 && share.every(s => s > -0.03 && s < 1.02) && Math.max(...share) - Math.min(...share) < 0.5 && share.reduce((x, y) => x + y) / share.length < 0.97;
+}
+// The main colors of an ImageData, largest area first: [{ hex, share }].
+function mainColors({ data, width, height }, most = 8) {
+  const stride = Math.max(1, Math.ceil(Math.sqrt(width * height / 1.5e6)));     // large pictures are sampled
+  const pixels = new Uint32Array(data.buffer, data.byteOffset, width * height), bins = new Map();
+  let total = 0;
+  for (let y = 0; y < height; y += stride) for (let x = 0; x < width; x += stride) {
+    const i = y * width + x, p = pixels[i];
+    if (p >>> 24 < 128) continue;
+    total++;
+    // Inside an area of one color, as opposed to on an edge or in a thin line.
+    const x2 = x + 1 < width ? i + 1 : i - 1, dy = y + 1 < height ? width : -width;
+    const flat = width > 1 && height > 1 && pixels[x2] === p && pixels[i + dy] === p && pixels[x2 + dy] === p;
+    const key = (p & 0xF8) << 7 | (p >> 8 & 0xF8) << 2 | (p >> 16 & 0xF8) >> 3;
+    let b = bins.get(key);
+    if (!b) bins.set(key, b = { n: 0, flat: 0, r: 0, g: 0, b: 0, exact: new Map() });
+    b.n++; b.flat += flat; b.r += p & 255; b.g += p >> 8 & 255; b.b += p >> 16 & 255;
+    const q = p & 0xFFFFFF;
+    if (b.exact.size < 64 || b.exact.has(q)) b.exact.set(q, (b.exact.get(q) || 0) + 1);
+  }
+  const groups = [];
+  for (const b of [...bins.values()].sort((a, b) => b.n - a.n)) {
+    const [q, times] = [...b.exact].reduce((a, c) => c[1] > a[1] ? c : a);
+    // The commonest color itself when there is one, else (a photo) the mean.
+    const rgb = times > b.n / 5 ? [q & 255, q >> 8 & 255, q >> 16] : [b.r / b.n, b.g / b.n, b.b / b.n].map(Math.round), lab = rgbToLab(rgb);
+    // Two colors of their own (white and a light gray) are kept apart, shades in a gradient or a photo are not.
+    const own = times > b.n / 2 && times > Math.min(8, total / 10);
+    const near = groups.find(g => distance(g.lab, lab) < (own && g.own ? 0.02 : 0.055));
+    if (near) { near.n += b.n; near.flat += b.flat; } else if (groups.length < 200) groups.push({ rgb, lab, own, n: b.n, flat: b.flat });
+  }
+  groups.sort((a, b) => b.n - a.n);
+  // On an edge, a is the much larger area around it. b, such as a thin text, may be smaller than all the mixed pixels.
+  const kept = groups.filter(g => g.n >= Math.max(Math.min(2, total), total * 2e-5) && !(g.flat < g.n * 0.35 &&
+    groups.some(a => a.n > 3 * g.n && groups.some(b => b !== g && b !== a && b.n > g.n / 5 && isMix(g.rgb, a.rgb, b.rgb)))));
+  // Thin lines and noise count less when there are too many.
+  const best = kept.sort((a, b) => (b.flat + b.n / 4) - (a.flat + a.n / 4)).slice(0, most).sort((a, b) => b.n - a.n);
+  return unique(best.map(g => toHex(g.rgb))).map(hex => ({ hex, share: best.find(g => toHex(g.rgb) === hex).n / total }));
+}
+// The color that most of the picture's rim has, as the panel around a captured button.
+function rimColor({ data, width, height }, colors) {
+  const count = {};
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x += y % (height - 1 || 1) ? width - 1 || 1 : 1) {
+    const i = 4 * (y * width + x), c = toHex([...data.subarray(i, i + 3)]);
+    count[c] = (count[c] || 0) + 1;
+  }
+  return colors.map(c => c.hex).find(hex => count[hex] > width + height);
+}
+// A color for each name. The user can change them all.
+function suggest(names, colors, rim) {
+  if (!colors.length) return names.map(() => null);
+  const ground = Math.max(0, names.findIndex(n => /backgr|bakgr/i.test(n))), base = rgbToLab(toRgb(colors[0].hex));
+  const others = colors.slice(1).map(c => ({ hex: c.hex, weight: distance(rgbToLab(toRgb(c.hex)), base) * c.share ** 0.1 * (c.hex === rim ? 0.01 : 1) })).sort((a, b) => b.weight - a.weight).map(c => c.hex);
+  let next = 0;
+  return names.map((_, i) => i === ground || !others.length ? colors[0].hex : others[Math.min(next++, others.length - 1)]);
+}
+
+// ---- The catcher ----
+let catching = false, names = [], assigned = [], current = 0, chips = [], picked = new Set(), pixels = null;
+const caughtColors = () => names.length ? assigned : chips.filter(c => picked.has(c));
+
+function startCatching(list) {
+  names = list; assigned = []; current = 0; chips = []; picked = new Set(); pixels = null;
+  $('image').hidden = true; $('image').width = 1;
+  $('empty').hidden = false;
+  $('stage').classList.add('empty');
+  point(null);
+  drawCatcher();
+}
+function button(color, label, choose) {
+  const b = document.createElement('button'), i = document.createElement('i'), s = document.createElement('span');
+  if (color) i.style.background = color;
+  s.textContent = label;
+  b.append(i, s);
+  b.onclick = () => { choose(); drawCatcher(); };
+  return b;
+}
+function drawCatcher() {
+  const has = !!pixels, inside = ['names', 'chips'].find(id => $(id).contains(document.activeElement)), at = inside && [...$(inside).children].indexOf(document.activeElement);
+  $('names').hidden = !names.length;
+  $('names').replaceChildren(...names.map((n, i) => {
+    const b = button(assigned[i], n || String(i + 1), () => { current = i; });
+    b.title = [n, assigned[i]].filter(Boolean).join(' '); b.disabled = !has;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', has && i === current);
+    return b;
+  }));
+  $('chips').hidden = !has;
+  $('chips').replaceChildren(...chips.map(c => {
+    const on = names.length ? assigned[current] === c : picked.has(c);
+    const b = button(c, c, () => names.length ? assigned[current] = c : picked.has(c) ? picked.delete(c) : picked.add(c));
+    b.setAttribute('aria-pressed', on);
+    if (on) { b.firstChild.textContent = '\u2713'; b.firstChild.style.color = rgbToOklch(toRgb(c))[0] > 0.6 ? '#000' : '#fff'; }
+    return b;
+  }));
+  if (inside) $(inside).children[at]?.focus();
+  $('accept').disabled = !has || !caughtColors().length;
+}
+function point(color) {                 // the color under the mouse, or what to do
+  $('point').firstChild.hidden = !color;
+  $('point').firstChild.style.background = color || '';
+  $('point').lastChild.textContent = color || (pixels ? (names.length ? text.chooseNames : text.chooseColors) : '');
+}
+async function usePicture(blob) {
+  const my = session;
+  let bitmap;
+  try { bitmap = await createImageBitmap(blob); }
+  catch { if (my === session) note(text.pictureFailed); return; }
+  if (my !== session || !ready) return;
+  const canvas = catching ? $('image') : document.createElement('canvas');
+  canvas.width = bitmap.width; canvas.height = bitmap.height;
+  const c = canvas.getContext('2d', { willReadFrequently: true });
+  c.drawImage(bitmap, 0, 0);
+  const data = c.getImageData(0, 0, bitmap.width, bitmap.height), colors = mainColors(data);
+  note(colors.length ? '' : text.pictureFailed);
+  if (!colors.length) return;
+  if (!catching) { clipboard = colors.map(c => c.hex); fromPicture = true; drawSources(); return; }
+  pixels = data;
+  const room = Math.min(394 / data.width, 208 / data.height), scale = room >= 1 ? Math.min(Math.floor(room), 8) : room;
+  canvas.style.width = data.width * scale + 'px'; canvas.style.height = data.height * scale + 'px';
+  canvas.style.imageRendering = scale > 1 ? 'pixelated' : 'auto';
+  canvas.hidden = false;
+  $('empty').hidden = true;
+  $('stage').classList.remove('empty');
+  chips = colors.map(c => c.hex); picked = new Set(chips);
+  assigned = suggest(names, colors, rimColor(data, colors)); current = 0;
+  point(null);
+  drawCatcher();
+}
+async function captured(m) {            // the host has shown the window again
+  if (m.session !== session || !ready) return;
+  document.activeElement?.blur();       // so that Enter means Use, not a new capture
+  document.activeElement?.blur();       // so that Enter means Use, not a new capture
+  note(m.capture === 'failed' ? text.captureFailed + m.text : '');
+  if (m.capture !== 'picture') return;
+  let blob;
+  try { blob = await (await fetch('capture.png')).blob(); }
+  catch { note(text.pictureFailed); return; }
+  host.postMessage({ session: m.session, type: 'captured' });
+  usePicture(blob);
+}
+function colorAt(e) {
+  const r = $('image').getBoundingClientRect();
+  const x = clamp(Math.floor((e.clientX - r.left) / r.width * pixels.width), 0, pixels.width - 1), y = clamp(Math.floor((e.clientY - r.top) / r.height * pixels.height), 0, pixels.height - 1);
+  const i = 4 * (y * pixels.width + x);
+  return pixels.data[i + 3] < 128 ? null : toHex([...pixels.data.slice(i, i + 3)]);
+}
+$('image').onpointermove = e => point(colorAt(e));
+$('image').onpointerleave = () => point(null);
+$('image').onclick = e => {
+  const c = colorAt(e);
+  if (!c) return;
+  if (!chips.includes(c)) chips.push(c);
+  if (names.length) assigned[current] = c; else picked.add(c);
+  drawCatcher();
+};
+$('capture').onclick = $('captureText').onclick = () => { note(''); host.postMessage({ session, type: 'capture' }); };
 host.postMessage({ type: 'loaded' });
 </script>
 </body>

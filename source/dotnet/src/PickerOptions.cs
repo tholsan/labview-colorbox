@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace ColorPicker
 {
-    /// <summary>What the caller asked for. Only "color" is required; the README lists all options.</summary>
+    /// <summary>What the caller asked for. Only "color" is required, and not even that with "mode":"catch"; the README lists all options.</summary>
     internal sealed class PickerOptions
     {
         public Dictionary<string, object> Values;       // passed on to the page as they are, plus the language
@@ -24,7 +24,9 @@ namespace ColorPicker
             try { v = Json.ReadObject(json ?? ""); }
             catch (Exception ex) { throw new ArgumentException("The options are not valid JSON: " + ex.Message); }
             if (v == null) throw new ArgumentException("The options are not a JSON object.");
-            object color;
+            object color, mode;
+            bool catching = v.TryGetValue("mode", out mode) && mode as string == "catch";
+            if (catching) v["color"] = "#000000";
             if (!v.TryGetValue("color", out color) || !Regex.IsMatch(color as string ?? "", "^#[0-9A-Fa-f]{6}$"))
                 throw new ArgumentException("The option \"color\" must be a color such as \"#0F6CBD\".");
 
@@ -39,7 +41,7 @@ namespace ColorPicker
             object title;
             v.TryGetValue("title", out title);
             o.Title = title as string;
-            if (string.IsNullOrEmpty(o.Title)) o.Title = swedish ? "Välj färg" : "Select color";
+            if (string.IsNullOrEmpty(o.Title)) o.Title = catching ? (swedish ? "Hämta färger" : "Catch colors") : swedish ? "Välj färg" : "Select color";
             object x, y;
             if (v.TryGetValue("x", out x) && v.TryGetValue("y", out y) && x != null && y != null)
             {

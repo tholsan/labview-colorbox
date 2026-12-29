@@ -200,6 +200,108 @@ switch ($Scenario) {
     $p.Dispose(); $caller.Dispose()
 }
 
+'pictures' {
+    # Colors from a picture, in the picker and in the catcher
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$Port"
+    $assembly = [Reflection.Assembly]::LoadFrom("$alone\ColorPickerHost.dll")
+    $p = New-Picker; $p.Open('{"color":"#112233","title":"Pictures","language":"en","x":300,"y":200}'); [void](Wait-Message $p 'ready')
+    $page = Connect-Page
+    # The test pictures are drawn in the page. button: text and a symbol on a button on a panel
+    [void](Js $page @'
+window.make = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); f(g, w, h); return c; };
+window.fill = (g, c, ...r) => { g.fillStyle = c; g.fillRect(...r); };
+window.drawn = (bg, fg, icon, panel, k = 1) => make(220 * k, 70 * k, (g, w, h) => { fill(g, panel, 0, 0, w, h); g.fillStyle = bg; g.beginPath(); g.roundRect(6 * k, 5 * k, 208 * k, 60 * k, 8 * k); g.fill();
+  g.fillStyle = icon; g.beginPath(); g.arc(36 * k, 35 * k, 12 * k, 0, 7); g.fill(); g.fillStyle = fg; g.font = 16 * k + 'px "Segoe UI"'; g.fillText('Start measuring', 62 * k, 41 * k); });
+window.found = c => mainColors(c.getContext('2d').getImageData(0, 0, c.width, c.height)).map(x => x.hex).join();
+window.pasteFile = (c, extra) => new Promise(r => c.toBlob(b => { const d = new DataTransfer(); d.items.add(new File([b], 'p.png', { type: 'image/png' })); if (extra) d.setData('text', extra); dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, cancelable: true })); setTimeout(r, 400); }));
+1
+'@)
+    $r = Js $page "found(make(100, 100, (g, w, h) => { fill(g, '#0F6CBD', 0, 0, w, h); fill(g, '#FFFFFF', 0, 0, 50, 50); fill(g, '#242424', 0, 0, 20, 20); }))"
+    Check 'Plain areas give exactly their colors, largest first' ($r -eq '#0F6CBD,#FFFFFF,#242424') $r
+    foreach ($b in @('#0F6CBD', '#FFFFFF', '#FFD23F', '#F0F0F0'), @('#1A7F37', '#FFFFFF', '#FFFFFF', '#2B2B2B'), @('#E3E7EC', '#242424', '#C42B1C', '#FFFFFF')) {
+        foreach ($k in 1, 2) {
+            $r = Js $page "found(drawn('$($b[0])', '$($b[1])', '$($b[2])', '$($b[3])', $k))"
+            $want = $b | Select-Object -Unique
+            Check "A button with smoothed text gives its own colors and nothing else ($($b -join ' '), size $k)" (($r -split ',')[0] -eq $b[0] -and -not (Compare-Object $want ($r -split ','))) $r
+        }
+    }
+    $r = Js $page "found(make(200, 100, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#2E86D8'); l.addColorStop(1, '#1F6FBC'); fill(g, l, 0, 0, w, h); fill(g, '#FFFFFF', 80, 40, 40, 20); }))"
+    Check 'A light gradient counts as one or two colors' (($r -split ',').Count -in 2, 3 -and $r -match '#FFFFFF') $r
+    $r = Js $page "found(make(300, 200, (g, w, h) => { const l = g.createLinearGradient(0, 0, w, 0); ['red', 'yellow', 'lime', 'cyan', 'blue', 'magenta', 'red'].forEach((c, i) => l.addColorStop(i / 6, c)); fill(g, l, 0, 0, w, h); }))"
+    Check 'A rainbow gives its main hues' (($r -split ',').Count -in 6, 7, 8) $r
+    $r = Js $page "found(make(240, 40, (g, w, h) => ['#000000', '#FFFFFF', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF', '#808080', '#804000', '#004080'].forEach((c, i) => fill(g, c, i * 20, 0, 240, h - i))))"
+    Check 'At most 8 colors' (($r -split ',').Count -eq 8) $r
+    $r = Js $page "found(make(60, 60, (g, w, h) => { fill(g, '#C42B1C', 20, 20, 10, 10); })) + '|' + found(make(60, 60, () => { })) + '|' + found(make(1, 1, g => fill(g, '#010203', 0, 0, 1, 1)))"
+    Check 'Transparent parts are not counted; nothing, and one pixel' ($r -eq '#C42B1C||#010203') $r
+    $r = Js $page "(() => { const c = make(3840, 2160, (g, w, h) => { fill(g, '#F3F3F3', 0, 0, w, h); fill(g, '#0F6CBD', 300, 300, 900, 500); fill(g, '#242424', 0, 0, w, 60); }), t = performance.now(), r = found(c); return r + '|' + Math.round(performance.now() - t); })()"
+    Check 'A 4K screen, within 2 s' ($r -match '^#F3F3F3,#0F6CBD,#242424\|(\d+)$' -and [int]$Matches[1] -lt 2000) "$r ms"
+    $r = Js $page "JSON.stringify([suggest(['Icon', 'Background', 'Text'], [{hex:'#0F6CBD',share:.8},{hex:'#FFFFFF',share:.1},{hex:'#1068B0',share:.05}]), suggest(['A','B','C'], [{hex:'#0F6CBD',share:.8},{hex:'#FFFFFF',share:.1}]), suggest(['A','B'], [{hex:'#0F6CBD',share:1}])])"
+    Check 'Suggested names: background largest, then by difference; too few colors are used again' ($r -eq '[["#FFFFFF","#0F6CBD","#1068B0"],["#0F6CBD","#FFFFFF","#FFFFFF"],["#0F6CBD","#0F6CBD"]]') $r
+
+    # In the picker
+    $r = Js $page "(async () => { await pasteFile(drawn('#0F6CBD', '#FFFFFF', '#FFD23F', '#F0F0F0')); return hex + '|' + document.querySelector('.source span').textContent + '|' + clipboard.join(); })()"
+    Check 'The picker: a pasted picture gives swatches and keeps the color' ($r -eq '#112233|From picture|#0F6CBD,#F0F0F0,#FFD23F,#FFFFFF' -or $r -eq '#112233|From picture|#0F6CBD,#F0F0F0,#FFFFFF,#FFD23F') $r
+    $r = Js $page "(async () => { await pasteFile(drawn('#0F6CBD', '#FFFFFF', '#FFD23F', '#F0F0F0'), '#010203 #040506'); return document.querySelector('.source span').textContent + '|' + clipboard.join(); })()"
+    Check 'The picker: color codes in the text go before the picture (Excel gives both)' ($r -eq 'Clipboard|#010203,#040506') $r
+    Shot $page 'picker-capture'
+
+    # The capture button, with something else than Windows' screen clip
+    $capture = $assembly.GetType('ColorPicker.ScreenCapture').GetField('command', [Reflection.BindingFlags]'NonPublic,Static')
+    $stand = "$alone\nothing.cmd"; Set-Content $stand '@exit' -Encoding ascii; $capture.SetValue($null, $stand)
+    function Wait-Until($ms, $test) { $clock = [Diagnostics.Stopwatch]::StartNew(); while ($clock.ElapsedMilliseconds -lt $ms) { [void]$p.Poll(); if (& $test) { return $true }; Start-Sleep -Milliseconds 50 }; $false }
+    $mutex = New-Object Threading.Mutex $false, 'ColorPickerHostTestClipboard'
+    try { [void]$mutex.WaitOne(20000) } catch [Threading.AbandonedMutexException] { }
+    try {
+        $was = [Windows.Forms.Clipboard]::GetDataObject()
+        if ($was -and $was.GetFormats().Count -and -not [Windows.Forms.Clipboard]::ContainsText()) { "SKIP  [$bits] Capture: the clipboard holds something that is not text and is left alone" }
+        else {
+            $wasText = [Windows.Forms.Clipboard]::GetText()
+            [void](Js $page '$("capture").focus(); $("capture").click()')
+            $hid = Wait-Until 1000 { [Win]::Find('Pictures') -eq [IntPtr]::Zero }; [void](Wait-Until 700 { $false })
+            $bitmap = New-Object Drawing.Bitmap 80, 40; $g = [Drawing.Graphics]::FromImage($bitmap); $g.Clear([Drawing.Color]::FromArgb(26, 127, 55)); $g.FillRectangle([Drawing.Brushes]::White, 0, 0, 20, 40); $g.Dispose()
+            [Windows.Forms.Clipboard]::SetDataObject($bitmap, $true, 20, 100)
+            $back = Wait-Until 3000 { [Win]::Find('Pictures') -ne [IntPtr]::Zero }; [void](Wait-Until 500 { $false })
+            $r = Js $page 'clipboard.join() + "|" + $("note").hidden + "|" + (document.activeElement === document.body)'
+            Check 'Capture: the picker hides, comes back, shows the colors of the new picture, and Enter means Use again' ($hid -and $back -and $r -eq '#1A7F37,#FFFFFF|true|true') "hidden $hid, back $back, $r"
+            if ($wasText) { [Windows.Forms.Clipboard]::SetDataObject($wasText, $true, 20, 100) } else { [Windows.Forms.Clipboard]::Clear() }
+        }
+    } finally { $mutex.ReleaseMutex() }
+    $capture.SetValue($null, 'no-such-protocol-here:'); [void](Js $page '$("capture").click()')
+    $back = (Wait-Until 1000 { [Win]::Find('Pictures') -eq [IntPtr]::Zero }) -and (Wait-Until 12000 { [Win]::Find('Pictures') -ne [IntPtr]::Zero }); [void](Wait-Until 300 { $false }); $r = Js $page '$("note").textContent'
+    Check 'Capture that cannot start: the picker comes back with a message' ($back -and $r -like 'The screen could not be captured: *') $r
+    $capture.SetValue($null, $stand); [void](Js $page '$("capture").click()'); [void](Wait-Until 600 { $false }); $p.Close(); Start-Sleep -Milliseconds 500
+    $p.Open('{"color":"#112233","title":"Pictures"}'); $m = Wait-Message $p 'ready'
+    Check 'Close during a capture, then open again' ($m.type -eq 'ready' -and [Win]::Find('Pictures') -ne [IntPtr]::Zero) "$($m.type) $($m.text)"
+    $p.Close()
+
+    # The catcher
+    $p.Open('{"mode":"catch","names":[],"language":"sv","x":300,"y":200}'); $m = Wait-Message $p 'ready'
+    $r = Js $page '[$("accept").disabled, $("picker").hidden, $("names").hidden, $("chips").hidden, innerWidth].join()'
+    Check 'The catcher opens empty, with its own title, and Use is off' ($m.type -eq 'ready' -and $r -eq 'true,true,true,true,420' -and [Win]::Find(('H' + [char]0xE4 + 'mta f' + [char]0xE4 + 'rger')) -ne [IntPtr]::Zero) $r
+    Key $page 'Enter' 13; Start-Sleep -Milliseconds 200
+    Check 'Enter does nothing without a picture' ($p.Poll() -eq '')
+    [void](Js $page "pasteFile(drawn('#0F6CBD', '#FFFFFF', '#FFD23F', '#F0F0F0'))"); Start-Sleep -Milliseconds 200; Shot $page 'catcher'
+    # Take one away, then add one from the picture: a point in the panel's corner is there already, one on the edge of the button is not
+    [void](Js $page '[...$("chips").children].find(b => b.textContent.includes("#F0F0F0")).click(); $("image").getContext("2d"); const q = $("image").getBoundingClientRect(); pixels.data.set([1, 2, 3, 255], 4 * (3 * pixels.width + 5)); $("image").dispatchEvent(new MouseEvent("click", { clientX: q.left + 5.5 * q.width / pixels.width, clientY: q.top + 3.5 * q.height / pixels.height })); 1')
+    [void](Js $page '$("accept").click()'); $m = Wait-Message $p 'accept' 2000
+    Check 'Without names: the chosen colors, and the one added from the picture last' ($m.colors.Count -eq 4 -and $m.colors[0] -eq '#0F6CBD' -and $m.colors[3] -eq '#010203' -and $m.colors -notcontains '#F0F0F0') ($m | ConvertTo-Json -Compress)
+    $names = @('Background', 'Icon "A"', ('F' + [char]0xE4 + 'rg \ text'))
+    $p.Open((@{ mode = 'catch'; names = $names; title = 'Named'; language = 'en'; x = 300; y = 200 } | ConvertTo-Json -Compress)); [void](Wait-Message $p 'ready')
+    $r = Js $page 'chips.length + "," + [...$("names").children].map(b => b.textContent).join()'
+    Check 'With names: they are shown, and the old picture is gone' ($r -eq "0,$($names -join ',')") $r
+    [void](Js $page "pasteFile(drawn('#0F6CBD', '#FFFFFF', '#FFD23F', '#F0F0F0'))"); $first = Js $page 'assigned.join()'
+    [void](Js $page '$("names").children[1].click(); [...$("chips").children].find(b => b.textContent.includes("#FFD23F")).click(); $("names").children[2].click(); [...$("chips").children].find(b => b.textContent.includes("#FFFFFF")).click()'); Shot $page 'catcher-names'
+    Key $page 'Escape' 27; $cancel = Wait-Message $p 'cancel' 2000
+    Check 'Esc cancels the catcher' ($cancel.type -eq 'cancel')
+    $p.Open((@{ mode = 'catch'; names = $names; title = 'Named'; language = 'en' } | ConvertTo-Json -Compress)); [void](Wait-Message $p 'ready')
+    [void](Js $page "pasteFile(drawn('#0F6CBD', '#FFFFFF', '#FFD23F', '#F0F0F0'))")
+    [void](Js $page '$("names").children[1].click(); [...$("chips").children].find(b => b.textContent.includes("#FFD23F")).click(); $("names").children[2].click(); [...$("chips").children].find(b => b.textContent.includes("#FFFFFF")).click(); $("accept").click()'); $m = Wait-Message $p 'accept' 2000
+    Check 'With names: one color each, in order, as the user changed them' (($m.colors -join ',') -eq '#0F6CBD,#FFD23F,#FFFFFF' -and $first -in '#0F6CBD,#FFD23F,#FFFFFF', '#0F6CBD,#FFFFFF,#FFD23F') "suggested $first, returned $($m.colors -join ',')"
+    $p.Open('{"color":"#445566","title":"Pictures","language":"en"}'); [void](Wait-Message $p 'ready'); $r = Js $page '[hex, $("picker").hidden, $("catcher").hidden, $("accept").disabled, innerWidth].join()'
+    Check 'Then the ordinary picker again' ($r -eq '#445566,false,true,false,320') $r
+    $p.Dispose()
+}
+
 'dropped' {
     [void][Reflection.Assembly]::LoadFrom("$alone\ColorPickerHost.dll")
     $shown, $object = & {       # as after an aborted VI

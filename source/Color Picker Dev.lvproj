@@ -14,6 +14,7 @@
 		<Property Name="specify.custom.address" Type="Bool">false</Property>
 		<Item Name="Examples" Type="Folder">
 			<Item Name="Color Picker Example.vi" Type="VI" URL="../Examples/Color Picker Example.vi"/>
+			<Item Name="Catch Colors Example.vi" Type="VI" URL="../Examples/Catch Colors Example.vi"/>
 			<Item Name="Color Picker Simple Example.vi" Type="VI" URL="../Examples/Color Picker Simple Example.vi"/>
 		</Item>
 		<Item Name="Tests" Type="Folder">
