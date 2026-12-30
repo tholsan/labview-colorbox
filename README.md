@@ -18,13 +18,15 @@ Call `Init Color Picker.vi` once when your program starts. Every color box on th
 
 ## What the user gets
 
-- An area to pick in, or sliders for hue, color strength and lightness
-- Hex and RGB fields, and the scroll wheel and arrow keys for fine steps
-- An eyedropper for the whole screen
-- Colors from a picture: paste one with Ctrl+V, or capture a part of the screen
-- The panel's other colors and the recent ones, one click away
-- Before and after side by side. Cancel, Esc or a click outside brings the old color back
-- English, Swedish, German or French, by default as Windows
+- **The color box changes live**, as with LabVIEW's own popup, but with before and after side by side. Cancel, Esc or a click outside brings the old color back.
+- **Capture a part of the screen and get its colors.** Press the button with a frame and mark an area. Its main colors appear as a row to choose from.
+- **Paste with Ctrl+V:** a picture gives a row of its colors, a color code is used at once, and a text with several codes, such as CSS, gives a row too.
+- **An eyedropper** for the whole screen.
+- **An area to pick in, or sliders** for hue, color strength and lightness. The picker remembers which one you used.
+- **Hex and RGB fields.** The scroll wheel and the arrow keys take fine steps, also in the fields and on the sliders.
+- **The panel's other colors and the recent ones**, one click away. The recent ones are kept until next time.
+- **The name of the color box** as the title, so the user sees which color is being changed.
+- **English, Swedish, German or French**, by default as Windows.
 
 ![Left: the eyedropper enlarges the pixels under the pointer. Right: the color it took, with before and after](docs/images/eyedropper.png)
 
