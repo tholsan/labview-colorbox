@@ -26,6 +26,8 @@ Call `Init Color Picker.vi` once when your program starts. Every color box on th
 - Before and after side by side. Cancel, Esc or a click outside brings the old color back
 - English, Swedish, German or French, by default as Windows
 
+![Left: the eyedropper enlarges the pixels under the pointer. Right: the color it took, with before and after](docs/images/eyedropper.png)
+
 ![Left: the picker with sliders and opacity. Right: Catch Colors with the colors found in a picture of a button](docs/images/sliders-and-catch-colors.png)
 
 ## When you want more

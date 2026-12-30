@@ -6,7 +6,7 @@ The picker is in `source\` (see its README). Version 0.7 is the first package na
 
 ### Publish version 0.7
 
-The package `tholsan_lib_color_picker_popup` 0.7.0.2 is built and tested. Look at the palette by hand, then publish it as a GitHub release.
+The package `tholsan_lib_color_picker_popup` 0.7.0.4 is built and tested. Look at the palette by hand, then publish it as a GitHub release.
 
 ### Later
 
