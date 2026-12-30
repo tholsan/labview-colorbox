@@ -1,25 +1,24 @@
 # Todo
 
-The picker is in `source\` (see its README). The first decisions are in `instructions\`. Version 0.6 is built as a VIPM package; its tests are in `version-0.6-result.md`.
+The picker is in `source\` (see its README). Version 0.6 was built as a VIPM package, with the old name.
 
 ## Plan
 
-### 1. Button Creator (gate 5)
+### 1. Run the Caraya tests again
 
-- Use the picker and the catcher there. The code is in another repository, so agree on the changes first.
-- Its backlog item 2 says CIE LCH, but the picker uses OKLCH. Decide on one.
+The layout of all VIs has been tidied since the last run. It should report 81 tests and 0 failures. Uninstall the package from that LabVIEW first.
 
-### Not decided
+### 2. First package named Color Picker Popup
 
-- Save and load palettes. `instructions\fargvaljare-beslut.md` left palette files out. Suggestion: named palettes kept in the picker, and copy and paste
-  as text instead of files.
+The name is changed in `package\`, but no package has been built since. Raise `Library_Version`, build, uninstall LabVIEW ColorBox, and test as in
+`package\README.md`: the palette name, the folder in `vi.lib\tholsan` and the exes. Then publish it as a GitHub release.
+
+### Later
+
+- Use the picker in Button Creator, see `button-creator-plan.md`. Waits until this project is finished.
+- Save and load palettes. Suggestion: named palettes kept in the picker, and copy and paste as text instead of files.
 
 ## Tests by hand
-
-Version 0.6, in LabVIEW 2026:
-
-- `Catch Colors Example.vi`: Capture area, and Ctrl+V after Win+Shift+S. Do the suggested colors for Background, Icon and Text suit your own buttons?
-- The capture button and Ctrl+V with a picture in the ordinary picker.
 
 On other computers:
 
@@ -34,5 +33,5 @@ On other computers:
 - It closes as cancelled when nothing has asked it for 5 s, for example at a breakpoint.
 - Two calls to `Init Color Picker.vi` for the same VI: the later one replaces the earlier for the same boxes.
 - Use without a changed color still gives a Value Change event.
-- `ColorPickerHost.dll` is not signed, so strict computers may block it.
-- Parked: the picker without a DLL of our own, see `..\prototype-no-dll\README.md`.
+- `ColorPickerHost.dll` is not signed and will not be, so strict computers may block it.
+- A picker without a DLL of our own was tried and dropped, see "The DLLs" in `..\source\README.md`.

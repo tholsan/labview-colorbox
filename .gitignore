@@ -16,9 +16,6 @@
 # Built packages (delivered as GitHub releases)
 /builds/
 
-# Built demo of the parked prototype
-/prototype-no-dll/builds/
-
 # LabVIEW metadata
 *.aliases
 *.lvlps

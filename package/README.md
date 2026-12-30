@@ -4,7 +4,7 @@ The package holds the library, Microsoft's files, the examples, a palette under 
 
 ## Build
 
-Run `powershell -ExecutionPolicy Bypass -File build.ps1`. Do not build `LabVIEW ColorBox.vipb` directly in VIPM: the script first collects the files
+Run `powershell -ExecutionPolicy Bypass -File build.ps1`. Do not build `Color Picker Popup.vipb` directly in VIPM: the script first collects the files
 in `..\builds\stage`. Then it lets VIPM build, and checks the package. The package ends up in `..\builds\`, which is not in git.
 
 Needs:
@@ -16,6 +16,8 @@ Needs:
 - LabVIEW 2024 not running. VIs left in its memory give the error "cross-linked".
 
 Raise `Library_Version` in the `.vipb` for each release.
+
+The package was called LabVIEW ColorBox (`tholsan_lib_labview_colorbox`) up to 0.6.0.1. VIPM sees Color Picker Popup as another package, so uninstall the old one first.
 
 ## Why there is a post-install VI
 

@@ -1,11 +1,40 @@
-# LabVIEW ColorBox
+# Color Picker Popup
 
-A color picker for LabVIEW that replaces the popup palette of the built-in color box. It has sliders for hue, color
-strength and lightness, Hex and RGB fields, an eyedropper for the whole screen, opacity, recent colors and live preview.
-It can also take the colors from a picture or from a part of the screen.
+A modern color picker for LabVIEW, in place of the popup palette of the built-in color box.
 
-One call to one VI is enough: `Init Color Picker.vi` makes every color box on a panel open the picker, and your program gets ordinary
-Value Change events.
+![A color box on a LabVIEW panel, and the picker that opens when it is clicked](docs/images/color-box-and-picker.png)
+
+## One VI is all you need
+
+Call `Init Color Picker.vi` once when your program starts. Every color box on the panel then opens the picker, also in tab pages and clusters.
+
+![Block diagram: This VI wired to Init Color Picker.vi, followed by your own program](docs/images/simple-example-diagram.png)
+
+- **Works with the color boxes you already have.** No special controls, and nothing to change on the panel.
+- **No events to write.** The box changes while the user tries colors. If your program needs to know, it gets an ordinary Value Change event.
+- **Nothing to close.** The picker ends when your VI stops.
+
+(Color boxes in arrays keep LabVIEW's own popup.)
+
+## What the user gets
+
+- An area to pick in, or sliders for hue, color strength and lightness
+- Hex and RGB fields, and the scroll wheel and arrow keys for fine steps
+- An eyedropper for the whole screen
+- Colors from a picture: paste one with Ctrl+V, or capture a part of the screen
+- The panel's other colors and the recent ones, one click away
+- Before and after side by side. Cancel, Esc or a click outside brings the old color back
+- English or Swedish, by default as Windows
+
+![Left: the picker with sliders and opacity. Right: Catch Colors with the colors found in a picture of a button](docs/images/sliders-and-catch-colors.png)
+
+## When you want more
+
+- **`Catch Colors.vi`** (right) takes several colors at once from a picture or a part of the screen. Tell it what you need, such as Background, Text and
+  Icon, and it suggests a color for each.
+- **`Pick Color.vi`** (left) opens the picker from your own code, with opacity and live preview if you want them.
+
+The library also works in built programs, in 32 and 64-bit LabVIEW.
 
 Status: version 0.6, tested in LabVIEW 2024 (64-bit), 2025 (32-bit) and 2026 (64-bit). The VIs and the VIPM package are saved for LabVIEW 2020
 but have not been tested there yet.
@@ -18,7 +47,8 @@ but have not been tested there yet.
 ## Get started
 
 Open `source/Color Picker Dev.lvproj`, run `Examples/Color Picker Simple Example.vi` and click a color box.
-`Color Picker Example.vi` also shows opacity and live preview, and `Catch Colors Example.vi` takes several colors from a picture.
+`Color Picker Example.vi` also shows opacity and live preview, and `Catch Colors Example.vi` takes several colors from a picture. Uninstall the VIPM
+package from that LabVIEW first, see [source/README.md](source/README.md#try-it).
 
 To use the picker in your own project, add `source/Color Picker/Color Picker.lvlib` and call `Init Color Picker.vi` once with a `This VI` reference. See
 [source/README.md](source/README.md) for how to call it, how to build the DLL and how to run the tests.
@@ -29,13 +59,7 @@ To use the picker in your own project, add `source/Color Picker/Color Picker.lvl
 |---|---|
 | `source/` | The library, examples, tests and the DLL's source |
 | `package/` | Builds the VIPM package. See [its README](package/README.md) |
-| `docs/gate1-result.md` | Measurements from the first prototype |
-| `docs/gate3-result.md` | Tests of versions 0.4 and 0.4.1 |
-| `docs/version-0.5-result.md` | Tests of version 0.5 |
-| `docs/version-0.6-result.md` | Tests of version 0.6 |
-| `prototype-no-dll/` | Parked experiment: the picker without a DLL of our own. See [its README](prototype-no-dll/README.md) |
-| `instructions/` | Decisions and plan (partly in Swedish) |
-| `docs/todo.md` | What remains to be done |
+| `docs/` | What remains to be done, a plan for later, and the pictures above |
 
 ## License
 

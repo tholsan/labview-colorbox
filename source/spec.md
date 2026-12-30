@@ -40,8 +40,6 @@ The decimal point is a point whatever the Windows language.
 
 ## Parse Picker Message.vi (community)
 
-Comes unchanged from the gate 1 prototype.
-
 ## Create Live Color Event.vi (public)
 
 In: `Error in`. Out: `Live Color Event` (user event refnum), `Error out`. Creates the user event that Pick Color.vi can fire.

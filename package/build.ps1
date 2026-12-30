@@ -22,8 +22,8 @@ $without = [regex]::Replace($text, '(?s)\t<Item Name="Friends List".*?\n\t</Item
 if ($without -eq $text) { throw 'The friend list was not found in the library.' }
 [IO.File]::WriteAllText($library, $without)
 
-$spec = "$root\builds\LabVIEW ColorBox.vipb"      # a copy: VIPM writes to the file it builds
-$text = [IO.File]::ReadAllText("$PSScriptRoot\LabVIEW ColorBox.vipb").Replace('24.0 (64-bit)', "$($LabVIEW.Substring(2)).0 (64-bit)")
+$spec = "$root\builds\Color Picker Popup.vipb"      # a copy: VIPM writes to the file it builds
+$text = [IO.File]::ReadAllText("$PSScriptRoot\Color Picker Popup.vipb").Replace('24.0 (64-bit)', "$($LabVIEW.Substring(2)).0 (64-bit)")
 if ($For2024) { $text = $text.Replace('<Package_LabVIEW_Save_Version>true', '<Package_LabVIEW_Save_Version>false').Replace('<LabVIEW_Save_Version>20.0</LabVIEW_Save_Version>', '<LabVIEW_Save_Version/>') }
 [IO.File]::WriteAllText($spec, $text)
 vipm build $spec --labview-version $LabVIEW --labview-bitness 64 --timeout 280

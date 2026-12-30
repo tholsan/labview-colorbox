@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-LabVIEW ColorBox: a color picker for LabVIEW that replaces the built-in ColorBox control. Windows only.
+Color Picker Popup: a color picker for LabVIEW that replaces the built-in ColorBox control. Windows only.
 
 ## LabVIEW MCP
 

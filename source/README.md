@@ -32,8 +32,9 @@ clusters, now opens the picker instead of LabVIEW's popup:
 - Color boxes in arrays keep LabVIEW's popup.
 - Without your own colors in `Options`, the picker shows the present colors of the panel's other color boxes.
 - Use gives a Value Change event also when the color is the same as before.
-- **Handle `Panel Close?`** with `Discard?` TRUE, and stop your loop there, as both examples do. Otherwise LabVIEW may keep the VI running
-  without a window, or crash, when the user closes the panel with X while the VI runs.
+- **Do not let the user close the panel with X while the VI runs.** Otherwise LabVIEW may keep the VI running without a window, or crash. Either turn off
+  "Allow user to close window" in VI Properties > Window Appearance > Customize, as `Color Picker Simple Example.vi` does, or handle `Panel Close?` with
+  `Discard?` TRUE and stop your loop there, as `Color Picker Example.vi` does.
 
 ### Several colors at once: Catch Colors.vi
 
@@ -91,7 +92,7 @@ strength is a percentage of what the screen can show, so every position is a rea
 | | |
 |---|---|
 | `Color Picker\` | The library, all that a project needs |
-| `Examples\Color Picker Simple Example.vi` | One call to `Init Color Picker.vi`, and a Value Change event |
+| `Examples\Color Picker Simple Example.vi` | One call to `Init Color Picker.vi`, nothing more |
 | `Examples\Color Picker Example.vi` | The same for two color boxes, and `Pick Color.vi` with opacity and live preview for the third |
 | `Examples\Catch Colors Example.vi` | One button that calls `Catch Colors.vi`, and the colors it returned |
 | `Tests\` | Caraya tests, see below |
@@ -118,6 +119,9 @@ The browser's data, with the recent colors, is in `%LOCALAPPDATA%\ColorPickerHos
 
 Why it is done this way:
 
+- **LabVIEW can run WebView2 without a DLL of ours, but slower.** We tried it: the window then shares LabVIEW's user interface thread. It opened in about 250 ms
+  instead of 15-24 ms, and it froze whenever LabVIEW was busy. Microsoft's files are needed anyway. The prototype is not maintained, but remains in the history:
+  [prototype-no-dll](https://github.com/tholsan/labview-colorbox/tree/66065ce/prototype-no-dll).
 - **Microsoft's files lie beside our DLL**, in Microsoft's own layout. Until version 0.3.2 they were packed inside it, loaded from memory
   and partly unpacked in the user's profile. Then nobody could see what was in the DLL, and security software may object to it.
 - **The DLL is not compiled on the user's computer.** That would replace a DLL by source code, but the result is still an unsigned DLL, and
@@ -154,6 +158,9 @@ computer's, a computer without the WebView2 Runtime (only simulated), and how it
 - **Raise `AssemblyVersion` and `AssemblyFileVersion` in `ColorPickerHost.cs` for each release**, build, and then run `powershell -ExecutionPolicy Bypass -File dotnet\Set-AssemblyVersion.ps1` with LabVIEW
   closed. It writes the new version in the VIs that use the DLL. Without that, LabVIEW may use an older, installed DLL. The version must
   keep its number of characters, such as 0.7.0.0.
+- **If LabVIEW logs "Could not find space in ReferenceList"** when a VI is loaded, LabVIEW MCP has written a wrong count for a control that has a control
+  reference on the diagram. Saving the VI again does not help.
 
-The VIs were generated with LabVIEW MCP 4.2.0 in LabVIEW 2026 and saved for LabVIEW 2020.
+The VIs were generated with LabVIEW MCP 4.2.0 in LabVIEW 2026 and saved for LabVIEW 2020. Test results up to version 0.6 are in the history:
+[docs](https://github.com/tholsan/labview-colorbox/tree/66065ce/docs).
 
