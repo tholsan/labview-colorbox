@@ -28,15 +28,23 @@ Call `Init Color Picker.vi` once when your program starts. Every color box on th
 - **The name of the color box** as the title, so the user sees which color is being changed.
 - **English, Swedish, German or French**, by default as Windows.
 
-![Left: the eyedropper enlarges the pixels under the pointer. Right: the color it took, with before and after](docs/images/eyedropper.png)
+![An area of the screen is marked and its colors appear in the picker](docs/images/capture-area.png)
 
-![Left: the picker with sliders and opacity. Right: Catch Colors with the colors found in a picture of a button](docs/images/sliders-and-catch-colors.png)
+*Left: a button is marked on the screen. Right: its main colors in the row From picture, ready to click.*
+
+![The eyedropper and the color it took](docs/images/eyedropper.png)
+
+*Left: the eyedropper enlarges the pixels under the pointer. Right: the color it took, with before and after.*
 
 ## When you want more
 
 - **`Catch Colors.vi`** (right) takes several colors at once from a picture or a part of the screen. Tell it what you need, such as Background, Text and
   Icon, and it suggests a color for each.
 - **`Pick Color.vi`** (left) opens the picker from your own code, with opacity and live preview if you want them.
+
+![The picker with sliders, and Catch Colors](docs/images/sliders-and-catch-colors.png)
+
+*Left: the picker with sliders and opacity. Right: Catch Colors with the colors found in a picture of a button.*
 
 The library also works in built programs, in 32 and 64-bit LabVIEW.
 
