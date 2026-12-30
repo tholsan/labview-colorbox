@@ -1,17 +1,12 @@
 # Todo
 
-The picker is in `source\` (see its README). Version 0.6 was built as a VIPM package, with the old name.
+The picker is in `source\` (see its README). Version 0.7 is the first package named Color Picker Popup.
 
 ## Plan
 
-### 1. Run the Caraya tests again
+### Publish version 0.7
 
-The layout of all VIs has been tidied since the last run. It should report 81 tests and 0 failures. Uninstall the package from that LabVIEW first.
-
-### 2. First package named Color Picker Popup
-
-The name is changed in `package\`, but no package has been built since. Raise `Library_Version`, build, uninstall LabVIEW ColorBox, and test as in
-`package\README.md`: the palette name, the folder in `vi.lib\tholsan` and the exes. Then publish it as a GitHub release.
+The package `tholsan_lib_color_picker_popup` 0.7.0.2 is built and tested. Look at the palette by hand, then publish it as a GitHub release.
 
 ### Later
 

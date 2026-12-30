@@ -24,7 +24,8 @@ The package was called LabVIEW ColorBox (`tholsan_lib_labview_colorbox`) up to 0
 The package holds two `WebView2Loader.dll`, for 32 and 64 bits, and one VI that links to each. VIPM saves all VIs in 64-bit LabVIEW, which
 cannot load the 32-bit file and points `Link WebView2 Loader x86.vi` to the 64-bit one. No exe could then be built in 32-bit LabVIEW.
 `build.ps1` therefore adds an untouched copy, `Link WebView2 Loader x86.original`, and `Post-Install.vi` puts it in place when the package is
-installed in 32-bit LabVIEW. It does nothing in 64-bit LabVIEW. So always build in 64-bit LabVIEW, as the script does.
+installed in 32-bit LabVIEW. It does nothing in 64-bit LabVIEW. The folder name of the package is
+written in that VI: change it there too if the package gets another name, or it cannot be installed in 32-bit LabVIEW. So always build in 64-bit LabVIEW, as the script does.
 
 These did not help: changing the order or names of the two VIs, and making the links active only while an exe is built. VIPM refuses a package that
 was changed after the build.

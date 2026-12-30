@@ -85,7 +85,7 @@ Pick in an area or with sliders for hue, color strength and lightness; type Hex 
 the caller's own or the recent colors; paste a color code, a text with several (such as CSS) or a picture, with Ctrl+V; or press the
 button with a frame to capture a part of the screen and get its colors. The scroll wheel
 and arrow up/down step the control that has focus. In a field they step the digit to the left of the cursor, or the lowest of the selected digits. The sliders use OKLCH, and color
-strength is a percentage of what the screen can show, so every position is a real color. Swedish or English, by default as Windows.
+strength is a percentage of what the screen can show, so every position is a real color. English, Swedish, German or French, by default as Windows.
 
 ## Files
 
@@ -134,7 +134,7 @@ Why it is done this way:
 
 ## Tests
 
-- **LabVIEW:** run `Tests\Run Color Picker Tests.vi`. It should report 81 tests and 0 failures. Check the number too: Caraya leaves out a test it cannot load, without a failure. A failed test shows the expected and the actual value.
+- **LabVIEW:** run `Tests\Run Color Picker Tests.vi`. It should report 83 tests and 0 failures. Check the number too: Caraya leaves out a test it cannot load, without a failure. A failed test shows the expected and the actual value.
 - **Many calls:** start `powershell -File dotnet\test\Answer-Pickers.ps1`, then run `Tests\Pick Color Soak.vi` with `Runs` set to 100.
   The script presses Use in every picker. `Accepted Count` should be 100 and `Error out` empty.
 - **DLL, without LabVIEW:** `powershell -File dotnet\test\Run-All.ps1`, about a minute, 32 and 64 bit. Every line should say PASS; SKIP means that the
@@ -154,10 +154,12 @@ computer's, a computer without the WebView2 Runtime (only simulated), and how it
 - **`Link WebView2 Loader x64.vi` and `... x86.vi`** link to two files with the same name, and LabVIEW can mix them up. Save the x64 one only in 64-bit
   LabVIEW and the x86 one only in 32-bit. Afterwards, build an exe in both: `data\WebView2Loader.dll` should be 195,440 bytes in 64-bit and 155,504 in 32-bit.
   Mass compiling did not mix them up when tested, but VIPM does; `..\package\README.md` says how the package handles it.
+- **A new language** needs three changes: `TEXTS` in `picker.html`, `Titles` in `PickerOptions.cs`, and last in the list `Language` in `Color Picker Options.ctl` and in
+  `language codes` in `Picker Options To JSON.vi`. Never change the order of the list: the programs that use the library have the number saved.
 - Close LabVIEW before `build.ps1`: it cannot replace a loaded DLL.
 - **Raise `AssemblyVersion` and `AssemblyFileVersion` in `ColorPickerHost.cs` for each release**, build, and then run `powershell -ExecutionPolicy Bypass -File dotnet\Set-AssemblyVersion.ps1` with LabVIEW
   closed. It writes the new version in the VIs that use the DLL. Without that, LabVIEW may use an older, installed DLL. The version must
-  keep its number of characters, such as 0.7.0.0.
+  keep its number of characters, such as 0.8.0.0.
 - **If LabVIEW logs "Could not find space in ReferenceList"** when a VI is loaded, LabVIEW MCP has written a wrong count for a control that has a control
   reference on the diagram. Saving the VI again does not help.
 

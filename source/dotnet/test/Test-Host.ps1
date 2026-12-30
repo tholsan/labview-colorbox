@@ -252,8 +252,9 @@ window.pasteFile = (c, extra) => new Promise(r => c.toBlob(b => { const d = new 
     $mutex = New-Object Threading.Mutex $false, 'ColorPickerHostTestClipboard'
     try { [void]$mutex.WaitOne(20000) } catch [Threading.AbandonedMutexException] { }
     try {
-        $was = [Windows.Forms.Clipboard]::GetDataObject()
-        if ($was -and $was.GetFormats().Count -and -not [Windows.Forms.Clipboard]::ContainsText()) { "SKIP  [$bits] Capture: the clipboard holds something that is not text and is left alone" }
+        $locked = $false; $was = $null; try { $was = [Windows.Forms.Clipboard]::GetDataObject() } catch { if (Get-Process LogonUI -ErrorAction SilentlyContinue) { $locked = $true } else { throw } }
+        if ($locked) { "SKIP  [$bits] Capture: the clipboard cannot be used while the screen is locked" }
+        elseif ($was -and $was.GetFormats().Count -and -not [Windows.Forms.Clipboard]::ContainsText()) { "SKIP  [$bits] Capture: the clipboard holds something that is not text and is left alone" }
         else {
             $wasText = [Windows.Forms.Clipboard]::GetText()
             [void](Js $page '$("capture").focus(); $("capture").click()')
@@ -561,8 +562,22 @@ window.pasteFile = (c, extra) => new Promise(r => c.toBlob(b => { const d = new 
     Check 'Many swatches: invalid ones and repeats are left out, the window fits' ($s2 -match '^6[01],true,true$') $s2
     Shot $page 'many'
     foreach ($language in $null, '') { $p.Open((@{ color = '#808080'; language = $language } | ConvertTo-Json -Compress)); [void](Wait-Message $p 'ready') }
-    $wanted = if ([Globalization.CultureInfo]::InstalledUICulture.TwoLetterISOLanguageName -eq 'sv') { 'Välj färg' } else { 'Select color' }
+    $titles = @{ sv = 'Välj färg'; de = 'Farbe wählen'; fr = 'Choisir une couleur' }
+    $wanted = $titles[[Globalization.CultureInfo]::InstalledUICulture.TwoLetterISOLanguageName]; if (-not $wanted) { $wanted = 'Select color' }
     Check 'Without language and title: the language of Windows' ([Win]::Find($wanted) -ne [IntPtr]::Zero) $wanted
+    # Every language: all texts are there, and none is cut off, wrapped in a button or wider than the window
+    $keys = Js $page 'Object.values(TEXTS).every(t => Object.keys(t).join() === Object.keys(TEXTS.en).join() && Object.values(t).every(x => x)) + " " + Object.keys(TEXTS)'
+    Check 'All languages have all texts' ($keys -eq 'true en,sv,de,fr') $keys
+    $fits = '(() => { const wide = [...document.querySelectorAll("button, .dim, .source > span, label.top > span")].filter(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline" || e.matches("button[data-text], .row > .dim, .source > span") && e.offsetHeight > 34)).map(e => e.textContent); return document.documentElement.lang + " " + (document.body.scrollWidth <= innerWidth) + " " + wide.join("|"); })()'
+    foreach ($language in 'en', 'sv', 'de', 'fr') {
+        $p.Open((@{ color = '#0F6CBD'; language = $language; swatches = @('#FFFFFF', '#242424'); opacity = @{ value = 60 } } | ConvertTo-Json -Compress)); [void](Wait-Message $p 'ready')
+        $title = $(if ($titles[$language]) { $titles[$language] } else { 'Select color' })
+        [void](Js $page '$("modeSliders").click()'); $r = Js $page $fits; Shot $page "language-$language"; [void](Js $page '$("modeArea").click()')
+        Check "Language $($language): the title, and the texts fit" ([Win]::Find($title) -ne [IntPtr]::Zero -and $r -eq "$language true ") $r
+        $p.Open((@{ mode = 'catch'; names = @('A', 'B'); language = $language } | ConvertTo-Json -Compress)); [void](Wait-Message $p 'ready')
+        $r = Js $page $fits; Shot $page "language-catch-$language"
+        Check "Language $($language): the catcher's texts fit" ($r -eq "$language true ") $r
+    }
     $p.Open('{"color":"#ABCDEF","title":"Bara"}'); [void](Wait-Message $p 'ready')
     # change and cancel in the same task: cancel must be last and nothing may follow it
     [void](Js $page "document.getElementById('hue').value=200;document.getElementById('hue').oninput();document.getElementById('cancel').click();document.getElementById('hue').oninput()")

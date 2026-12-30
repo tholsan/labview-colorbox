@@ -4,8 +4,8 @@ using System.Reflection;
 using System.Threading;
 
 [assembly: AssemblyTitle("ColorPickerHost")]
-[assembly: AssemblyVersion("0.6.0.0")]          // the VIs refer to this one; see "If you change something" in the README before you raise it
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.7.0.0")]          // the VIs refer to this one; see "If you change something" in the README before you raise it
+[assembly: AssemblyFileVersion("0.7.0.0")]
 
 namespace ColorPicker
 {

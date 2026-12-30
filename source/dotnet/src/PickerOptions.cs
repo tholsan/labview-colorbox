@@ -18,6 +18,15 @@ namespace ColorPicker
         public IntPtr Monitor;                          // the position as a fraction of this monitor, because
         public double FractionX, FractionY;             // the caller's pixels are not ours if it is not DPI-aware
 
+        // The languages, the same as TEXTS in picker.html, with the window titles of the picker and the catcher
+        static readonly Dictionary<string, string[]> Titles = new Dictionary<string, string[]>
+        {
+            { "en", new[] { "Select color", "Catch colors" } },
+            { "sv", new[] { "Välj färg", "Hämta färger" } },
+            { "de", new[] { "Farbe wählen", "Farben aufnehmen" } },
+            { "fr", new[] { "Choisir une couleur", "Relever des couleurs" } }
+        };
+
         public static PickerOptions Parse(string json)
         {
             Dictionary<string, object> v;
@@ -34,14 +43,14 @@ namespace ColorPicker
             v.TryGetValue("language", out language);
             string wanted = language as string;
             if (string.IsNullOrEmpty(wanted)) wanted = CultureInfo.InstalledUICulture.TwoLetterISOLanguageName;
-            bool swedish = wanted == "sv";
-            v["language"] = swedish ? "sv" : "en";
+            if (!Titles.ContainsKey(wanted)) wanted = "en";
+            v["language"] = wanted;
 
             var o = new PickerOptions { Values = v };
             object title;
             v.TryGetValue("title", out title);
             o.Title = title as string;
-            if (string.IsNullOrEmpty(o.Title)) o.Title = catching ? (swedish ? "Hämta färger" : "Catch colors") : swedish ? "Välj färg" : "Select color";
+            if (string.IsNullOrEmpty(o.Title)) o.Title = Titles[wanted][catching ? 1 : 0];
             object x, y;
             if (v.TryGetValue("x", out x) && v.TryGetValue("y", out y) && x != null && y != null)
             {

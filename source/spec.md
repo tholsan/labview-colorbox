@@ -2,8 +2,8 @@
 
 The tests in `Tests` take their expected values from here.
 
-Folder: `C:\Development\labview-colorbox\source\Color Picker`. The .NET part is done: `ColorPickerHost.dll` (file version 0.6.0.0,
-assembly version 0.6.0.0, which the VIs refer to) lies there.
+Folder: `C:\Development\labview-colorbox\source\Color Picker`. The .NET part is done: `ColorPickerHost.dll` (file version 0.7.0.0,
+assembly version 0.7.0.0, which the VIs refer to) lies there.
 Built and run in LabVIEW 2026 64-bit; only functions that exist in LabVIEW 2020. Every VI is finally saved as 20.0.
 Model for .NET nodes, error handling and style: `Pick Color.vi`.
 
@@ -19,7 +19,7 @@ bottom right of the pane. All text in VIs is English. Every VI and terminal has 
 | Swatches Label | string | Heading of the caller's own colors, e.g. "In the button" (empty: the picker's own text) |
 | Swatches | array of U32 | The caller's own colors, as in a color box (empty: none shown) |
 | Opacity Label | string | Name of the opacity slider. Empty: no opacity slider |
-| Language | enum U16: Windows, English, Swedish | Language of the picker (Windows) |
+| Language | enum U16: Windows, English, Swedish, German, French | Language of the picker (Windows) |
 | Use Position | boolean | FALSE: the picker opens at the mouse pointer |
 | X, Y | I32 | Screen coordinates of the picker's top left corner, used when Use Position is TRUE |
 
@@ -31,7 +31,7 @@ Produces the options text for `ColorPickerHost.Open`:
 - `"color":"#RRGGBB"`: the low 24 bits, upper case, always 6 digits. Higher bits are ignored.
 - `"title"`, `"swatchesLabel"`: strings. Quotes, backslashes, line breaks and national letters must survive.
 - `"swatches":["#RRGGBB",...]`: in order. Values above 0xFFFFFF (LabVIEW's transparent) are left out.
-- `"language"`: `""`, `"en"` or `"sv"`.
+- `"language"`: `""`, `"en"`, `"sv"`, `"de"` or `"fr"`.
 - `"opacity":{"label":"...","value":n}` ONLY when Opacity Label is not empty; Opacity limited to 0-100.
 - `"x":n,"y":n` ONLY when Use Position is TRUE.
 

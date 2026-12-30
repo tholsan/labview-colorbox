@@ -2,7 +2,7 @@
 
 A modern color picker for LabVIEW, in place of the popup palette of the built-in color box.
 
-![A color box on a LabVIEW panel, and the picker that opens when it is clicked](docs/images/color-box-and-picker.png)
+![The color picker, with the area to pick in](docs/images/color-picker.png)
 
 ## One VI is all you need
 
@@ -24,7 +24,7 @@ Call `Init Color Picker.vi` once when your program starts. Every color box on th
 - Colors from a picture: paste one with Ctrl+V, or capture a part of the screen
 - The panel's other colors and the recent ones, one click away
 - Before and after side by side. Cancel, Esc or a click outside brings the old color back
-- English or Swedish, by default as Windows
+- English, Swedish, German or French, by default as Windows
 
 ![Left: the picker with sliders and opacity. Right: Catch Colors with the colors found in a picture of a button](docs/images/sliders-and-catch-colors.png)
 
@@ -36,7 +36,7 @@ Call `Init Color Picker.vi` once when your program starts. Every color box on th
 
 The library also works in built programs, in 32 and 64-bit LabVIEW.
 
-Status: version 0.6, tested in LabVIEW 2024 (64-bit), 2025 (32-bit) and 2026 (64-bit). The VIs and the VIPM package are saved for LabVIEW 2020
+Status: version 0.7, tested in LabVIEW 2024 (64-bit), 2025 (32-bit) and 2026 (64-bit). The VIs and the VIPM package are saved for LabVIEW 2020
 but have not been tested there yet.
 
 ## Requirements
